@@ -4,23 +4,23 @@ import { Platform } from 'react-native';
 // Mirrors globals.css CSS variables exactly
 
 export const LIGHT_COLORS = {
-  background: '#EAF2FA', // Buz beyazı & puslu gök mavisi
+  background: '#F3F8FC', // Parlak kristal buz beyazı & temiz gök mavisi
   foreground: '#0B132B', // Derin gece laciverti
-  card: '#FFFFFF', // Saf opak beyaz (glassmorphism için taban)
+  card: 'rgba(255, 255, 255, 0.72)', // Yarı saydam parlak glassmorphism taban
   cardForeground: '#0B132B',
-  primary: '#0052CC', // Zengin kraliyet mavisi
+  primary: '#0070F3', // Canlı ve şık teknoloji mavisi (Vercel Tech Blue)
   primaryForeground: '#FFFFFF',
   secondary: '#CBD5E1',
   secondaryForeground: '#0F172A',
   muted: '#D9E3F0',
   mutedForeground: '#475569', // Koyu arduvaz grisi
-  accent: 'rgba(0, 82, 204, 0.06)',
-  accentForeground: '#0052CC',
+  accent: 'rgba(0, 112, 243, 0.05)',
+  accentForeground: '#0070F3',
   destructive: '#DC2626',
   destructiveForeground: '#FFFFFF',
-  border: 'rgba(11, 19, 43, 0.08)', // Hafif, neredeyse transparan kenarlık
-  input: '#F8FAFC',
-  ring: '#0052CC',
+  border: 'rgba(0, 112, 243, 0.12)', // Soft parlak mavi kenarlık
+  input: 'rgba(243, 248, 252, 0.65)',
+  ring: '#0070F3',
   // Semantic colors
   emerald: '#059669',
   emeraldBg: 'rgba(5, 150, 105, 0.1)',
@@ -31,15 +31,15 @@ export const LIGHT_COLORS = {
   red: '#DC2626',
   redBg: 'rgba(220, 38, 38, 0.1)',
   redBorder: 'rgba(220, 38, 38, 0.2)',
-  blue: '#0052CC',
-  blueBg: 'rgba(0, 82, 204, 0.08)',
-  blueBorder: 'rgba(0, 82, 204, 0.15)',
+  blue: '#0070F3',
+  blueBg: 'rgba(0, 112, 243, 0.08)',
+  blueBorder: 'rgba(0, 112, 243, 0.15)',
 };
 
 export const DARK_COLORS = {
   background: '#080B16', // Derin uzay siyahı
   foreground: '#F1F5F9', // Yumuşak beyaz
-  card: '#111625', // Koyu cammorfik kart rengi
+  card: 'rgba(17, 22, 37, 0.72)', // Koyu cammorfik yarı saydam kart rengi
   cardForeground: '#F1F5F9',
   primary: '#38BDF8', // Canlı neon elektrik mavisi
   primaryForeground: '#080B16', // Karşıtlık için koyu yazı
@@ -51,8 +51,8 @@ export const DARK_COLORS = {
   accentForeground: '#38BDF8',
   destructive: '#EF4444',
   destructiveForeground: '#FFFFFF',
-  border: 'rgba(56, 189, 248, 0.12)', // Hafif ışıltılı neon kenarlık
-  input: '#0F172A',
+  border: 'rgba(56, 189, 248, 0.22)', // Hafif ışıltılı neon mavi kenarlık
+  input: 'rgba(15, 23, 42, 0.65)',
   ring: '#38BDF8',
   // Semantic colors
   emerald: '#10B981',

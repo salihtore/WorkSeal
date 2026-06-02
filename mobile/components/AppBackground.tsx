@@ -39,14 +39,14 @@ export default function AppBackground() {
   const MAX_DIST = 140; // Scaled for mobile screens
 
   // Background Gradient Colors
-  const bgColor0 = isDark ? '#080B16' : '#EAF2FA';
-  const bgColor45 = isDark ? '#0a202a' : '#D2E4F6';
-  const bgColor100 = isDark ? '#080B16' : '#EAF2FA';
+  const bgColor0 = isDark ? '#080B16' : '#F3F8FC';
+  const bgColor45 = isDark ? '#0a202a' : '#E1EFFB';
+  const bgColor100 = isDark ? '#080B16' : '#F3F8FC';
 
   // Node & Edge colors
-  const nodeGlowColor = isDark ? '#38BDF8' : '#0052CC'; // Light: Royal Blue, Dark: Neon Teal
-  const nodeDotColor = isDark ? '#96F0D2' : '#0052CC';
-  const meteorColor = isDark ? '#ffffff' : '#0052CC';
+  const nodeGlowColor = isDark ? '#38BDF8' : '#0070F3'; // Light: Tech Blue, Dark: Neon Teal
+  const nodeDotColor = isDark ? '#96F0D2' : '#0070F3';
+  const meteorColor = isDark ? '#ffffff' : '#0070F3';
 
   useEffect(() => {
     const rng = seeded(42);
@@ -121,7 +121,7 @@ export default function AppBackground() {
           const alpha = (1 - d / MAX_DIST) * (isDark ? 0.15 : 0.11);
           const strokeColor = isDark
             ? `rgba(56, 189, 248, ${alpha})`
-            : `rgba(0, 82, 204, ${alpha})`;
+            : `rgba(0, 112, 243, ${alpha})`;
 
           lines.push(
             <Line
