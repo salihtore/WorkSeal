@@ -2,7 +2,7 @@
  * Slush Wallet Receive SUI / Live Dynamically Generated QR Code
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -18,9 +18,15 @@ import { useWalletStore } from '@/lib/wallet-store';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import { ArrowLeft, Copy, Share2, Check } from 'lucide-react-native';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function WalletReceiveScreen() {
+  const { colors, spacing, radius, fonts } = useTheme();
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
+
   const { address } = useWalletStore();
   const [copied, setCopied] = useState(false);
 
@@ -56,7 +62,7 @@ export default function WalletReceiveScreen() {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-            <ArrowLeft size={20} color={COLORS.foreground} />
+            <ArrowLeft size={20} color={colors.foreground} />
           </TouchableOpacity>
           <Text style={styles.title}>SUI Al</Text>
           <View style={{ width: 20 }} />
@@ -75,8 +81,8 @@ export default function WalletReceiveScreen() {
                 <QRCode
                   value={qrValue}
                   size={200}
-                  color={COLORS.primary}
-                  backgroundColor={COLORS.card}
+                  color={colors.primary}
+                  backgroundColor={colors.card}
                 />
                 <View style={styles.qrCenterLogo}>
                   <Text style={styles.qrLogoText}>SUI</Text>
@@ -99,19 +105,19 @@ export default function WalletReceiveScreen() {
               >
                 {copied ? (
                   <>
-                    <Check size={16} color={COLORS.emerald} />
-                    <Text style={[styles.btnText, { color: COLORS.emerald }]}>Kopyalandı</Text>
+                    <Check size={16} color={colors.emerald} />
+                    <Text style={[styles.btnText, { color: colors.emerald }]}>Kopyalandı</Text>
                   </>
                 ) : (
                   <>
-                    <Copy size={16} color={COLORS.foreground} />
+                    <Copy size={16} color={colors.foreground} />
                     <Text style={styles.btnText}>Kopyala</Text>
                   </>
                 )}
               </Button>
 
               <Button onPress={handleShare} style={styles.btnHalf as any}>
-                <Share2 size={16} color={COLORS.background} />
+                <Share2 size={16} color={colors.background} />
                 <Text style={styles.btnTextPrimary}>Paylaş</Text>
               </Button>
             </View>
@@ -122,58 +128,63 @@ export default function WalletReceiveScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 40 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: SPACING['2xl'],
+    paddingHorizontal: spacing['2xl'],
     paddingTop: 56,
-    paddingBottom: SPACING.xl,
+    paddingBottom: spacing.xl,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: colors.border,
   },
   backBtn: { padding: 8, marginLeft: -8 },
-  title: { fontFamily: FONTS.sans, fontSize: 20, fontWeight: '700', color: COLORS.foreground },
-  section: { padding: SPACING['2xl'], alignItems: 'center' },
+  title: { fontFamily: fonts.sans, fontSize: 20, fontWeight: '700', color: colors.foreground },
+  section: { padding: spacing['2xl'], alignItems: 'center' },
   qrCard: {
+      borderRadius: radius.lg,
     width: '100%',
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING['2xl'],
+    borderColor: colors.border,
+    padding: spacing['2xl'],
     alignItems: 'center',
     gap: 28,
   },
   qrHeader: { alignItems: 'center', gap: 6 },
-  qrTitle: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.primary, letterSpacing: 2, fontWeight: '700' },
-  qrSub: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.mutedForeground },
+  qrTitle: { fontFamily: fonts.mono, fontSize: 11, color: colors.primary, letterSpacing: 2, fontWeight: '700' },
+  qrSub: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
   qrBoxOuter: {
+      borderRadius: radius.md,
     padding: 20,
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   qrBoxInner: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
   qrCenterLogo: {
+      borderRadius: radius.md,
     position: 'absolute',
     width: 48,
     height: 48,
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qrLogoText: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '900', color: COLORS.primary },
+  qrLogoText: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '900', color: colors.primary },
   addressBox: { width: '100%', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
-  addressLabel: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, letterSpacing: 2 },
-  addressValue: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.foreground, textAlign: 'center', lineHeight: 18 },
+  addressLabel: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, letterSpacing: 2 },
+  addressValue: { fontFamily: fonts.mono, fontSize: 11, color: colors.foreground, textAlign: 'center', lineHeight: 18 },
   buttonsRow: { flexDirection: 'row', gap: 12, width: '100%', marginTop: 8 },
-  btnHalf: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  btnText: { fontFamily: FONTS.sans, fontSize: 13, fontWeight: '700', color: COLORS.foreground },
-  btnTextPrimary: { fontFamily: FONTS.sans, fontSize: 13, fontWeight: '700', color: COLORS.background },
+  btnHalf: {
+      borderRadius: radius.md, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  btnText: { fontFamily: fonts.sans, fontSize: 13, fontWeight: '700', color: colors.foreground },
+  btnTextPrimary: { fontFamily: fonts.sans, fontSize: 13, fontWeight: '700', color: colors.background },
 });

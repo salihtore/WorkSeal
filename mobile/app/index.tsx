@@ -7,19 +7,20 @@ import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { router, useRootNavigationState } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
-import { COLORS, FONTS } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import AppBackground from '@/components/AppBackground';
 
 export default function IndexScreen() {
   const rootNavigationState = useRootNavigationState();
   const { isConnected, isLoading } = useWalletStore();
+  const { colors, fonts } = useTheme();
 
   useEffect(() => {
     if (!rootNavigationState?.key || isLoading) return;
 
     const timer = setTimeout(() => {
       if (isConnected) {
-        router.replace('/(tabs)/escrow');
+        router.replace('/(tabs)/dashboard');
       } else {
         router.replace('/login');
       }
@@ -29,13 +30,13 @@ export default function IndexScreen() {
   }, [isConnected, isLoading, rootNavigationState?.key]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppBackground />
       <View style={styles.content}>
-        <Text style={styles.logo}>
-          Work<Text style={styles.logoAccent}>Seal</Text>
+        <Text style={[styles.logo, { fontFamily: fonts.sans, color: colors.foreground }]}>
+          Work<Text style={{ color: colors.primary }}>Seal</Text>
         </Text>
-        <ActivityIndicator color={COLORS.primary} size="small" style={{ marginTop: 32 }} />
+        <ActivityIndicator color={colors.primary} size="small" style={{ marginTop: 32 }} />
       </View>
     </View>
   );
@@ -44,7 +45,6 @@ export default function IndexScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   content: {
     flex: 1,
@@ -52,13 +52,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logo: {
-    fontFamily: FONTS.sans,
     fontSize: 36,
     fontWeight: '900',
-    color: COLORS.foreground,
     letterSpacing: -1,
-  },
-  logoAccent: {
-    color: COLORS.primary,
   },
 });

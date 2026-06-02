@@ -1,6 +1,7 @@
 /**
  * app/(app)/_layout.tsx — Tab Navigator Layout
  * Checks auth state, renders custom TabBar, guards routes.
+ * Updated to support dynamic themes reactively.
  */
 
 import React, { useEffect } from 'react';
@@ -9,12 +10,13 @@ import { Slot, router, useRootNavigationState } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
 import TabBar from '@/components/TabBar';
-import { COLORS } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function AppLayout() {
   const rootNavigationState = useRootNavigationState();
   const { address, isConnected, isLoading } = useWalletStore();
   const { isArbitrator } = useContracts(address);
+  const { colors } = useTheme();
 
   // Auth guard
   useEffect(() => {
@@ -29,17 +31,10 @@ export default function AppLayout() {
     return () => clearTimeout(timer);
   }, [isConnected, isLoading, rootNavigationState?.key]);
 
-  // Arbitrator guard — redirect if arbitrator visits dashboard
-  useEffect(() => {
-    if (isArbitrator) {
-      // Will naturally render arbitrator tab
-    }
-  }, [isArbitrator]);
-
   if (!isConnected && !isLoading) return null;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Main content */}
       <View style={styles.content}>
         <Slot />
@@ -53,7 +48,6 @@ export default function AppLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   content: {
     flex: 1,

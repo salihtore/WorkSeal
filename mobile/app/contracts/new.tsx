@@ -29,7 +29,7 @@ import { useWalletStore } from '@/lib/wallet-store';
 import { useTransaction } from '@/hooks/use-transaction';
 import AppBackground from '@/components/AppBackground';
 import { suiToMist } from '@/types';
-import { COLORS, FONTS } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 interface MilestoneItem {
   title: string;
@@ -40,6 +40,12 @@ interface MilestoneItem {
 const STEPS = ["Temel Bilgiler", "Maddeler", "Ödeme Özeti", "Önizleme"];
 
 export default function NewContractScreen() {
+  const { colors, spacing, radius, fonts } = useTheme();
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
+
   const { address } = useWalletStore();
   const { createContract, isPending } = useTransaction();
 
@@ -199,7 +205,7 @@ export default function NewContractScreen() {
                   onPress={() => i <= step && setStep(i)}
                   disabled={i > step || isPending}
                 >
-                  {isPast ? <CheckCircle2 size={14} color={COLORS.emerald} /> : <Text style={[styles.stepNum, isActive && styles.stepNumActive]}>{i + 1}</Text>}
+                  {isPast ? <CheckCircle2 size={14} color={colors.emerald} /> : <Text style={[styles.stepNum, isActive && styles.stepNumActive]}>{i + 1}</Text>}
                   <Text style={[styles.stepText, isActive && styles.stepTextActive, isPast && styles.stepTextPast]}>
                     {s}
                   </Text>
@@ -225,7 +231,7 @@ export default function NewContractScreen() {
                   value={title}
                   onChangeText={setTitle}
                   placeholder="Örn: E-ticaret Web Sitesi Geliştirme"
-                  placeholderTextColor={COLORS.mutedForeground}
+                  placeholderTextColor={colors.mutedForeground}
                   editable={!isPending}
                 />
               </View>
@@ -237,7 +243,7 @@ export default function NewContractScreen() {
                   value={description}
                   onChangeText={setDescription}
                   placeholder="İşin kapsamını, teslim edilecekleri ve beklentileri açıklayın..."
-                  placeholderTextColor={COLORS.mutedForeground}
+                  placeholderTextColor={colors.mutedForeground}
                   multiline
                   numberOfLines={4}
                   editable={!isPending}
@@ -252,7 +258,7 @@ export default function NewContractScreen() {
                   onPress={() => setShowDeadlinePicker(true)}
                   disabled={isPending}
                 >
-                  <Calendar size={18} color={COLORS.primary} />
+                  <Calendar size={18} color={colors.primary} />
                   <Text style={styles.datePickerText}>
                     {formatDate(deadlineDate)} <Text style={styles.daysDiffText}>({getDaysDifference(deadlineDate)} Gün)</Text>
                   </Text>
@@ -307,7 +313,7 @@ export default function NewContractScreen() {
                   <Text style={styles.sectionSub}>Proje aşamalarını belirleyerek on-chain ödeme kilometre taşları oluşturun.</Text>
                 </View>
                 <TouchableOpacity style={styles.addBtn} onPress={addMilestone} disabled={isPending}>
-                  <Plus size={16} color={COLORS.primary} />
+                  <Plus size={16} color={colors.primary} />
                   <Text style={styles.addBtnText}>Aşama Ekle</Text>
                 </TouchableOpacity>
               </View>
@@ -320,7 +326,7 @@ export default function NewContractScreen() {
                     </View>
                     {milestones.length > 1 && (
                       <TouchableOpacity onPress={() => removeMilestone(index)} disabled={isPending}>
-                        <Trash2 size={18} color={COLORS.red} />
+                        <Trash2 size={18} color={colors.red} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -332,7 +338,7 @@ export default function NewContractScreen() {
                       value={ms.title}
                       onChangeText={(val) => updateMilestone(index, 'title', val)}
                       placeholder="Örn: Arayüz ve Tasarım Onayı"
-                      placeholderTextColor={COLORS.mutedForeground}
+                      placeholderTextColor={colors.mutedForeground}
                       editable={!isPending}
                     />
                   </View>
@@ -345,7 +351,7 @@ export default function NewContractScreen() {
                         value={ms.amount}
                         onChangeText={(val) => updateMilestone(index, 'amount', val)}
                         placeholder="10.5"
-                        placeholderTextColor={COLORS.mutedForeground}
+                        placeholderTextColor={colors.mutedForeground}
                         keyboardType="decimal-pad"
                         editable={!isPending}
                       />
@@ -359,7 +365,7 @@ export default function NewContractScreen() {
                         onPress={() => setActiveMilestonePicker(index)}
                         disabled={isPending}
                       >
-                        <Calendar size={15} color={COLORS.primary} />
+                        <Calendar size={15} color={colors.primary} />
                         <Text style={styles.msDatePickerText} numberOfLines={1}>
                           {formatDate(ms.deadlineDate)}
                         </Text>
@@ -394,7 +400,7 @@ export default function NewContractScreen() {
               <View style={styles.escrowBox}>
                 <View style={styles.escrowBoxHeader}>
                   <View style={styles.escrowShield}>
-                    <Shield size={20} color={COLORS.emerald} />
+                    <Shield size={20} color={colors.emerald} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.escrowTitle}>Sui Escrow Koruması Aktif</Text>
@@ -419,7 +425,7 @@ export default function NewContractScreen() {
             <View style={styles.stepContainer}>
               <View style={styles.previewTop}>
                 <View style={styles.previewIcon}>
-                  <FileText size={24} color={COLORS.primary} />
+                  <FileText size={24} color={colors.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.previewTitle}>{title || "İsimsiz Sözleşme"}</Text>
@@ -454,7 +460,7 @@ export default function NewContractScreen() {
               </View>
 
               <View style={styles.alertBox}>
-                <AlertCircle size={20} color={COLORS.primary} />
+                <AlertCircle size={20} color={colors.primary} />
                 <Text style={styles.alertBoxText}>
                   Bu işlem, akıllı sözleşmeyi ZkLogin kimliğinizle imzalayarak Sui Blockchain üzerine işleyecektir. Yayınlandıktan sonra Escrow havuzunun fonlanması beklenecektir.
                 </Text>
@@ -469,14 +475,14 @@ export default function NewContractScreen() {
               onPress={() => step > 0 && setStep(step - 1)}
               disabled={step === 0 || isPending}
             >
-              <ChevronLeft size={16} color={COLORS.mutedForeground} />
+              <ChevronLeft size={16} color={colors.mutedForeground} />
               <Text style={styles.navBtnBackText}>Geri</Text>
             </TouchableOpacity>
 
             {step < STEPS.length - 1 ? (
               <TouchableOpacity style={[styles.navBtn, styles.navBtnNext]} onPress={handleNextStep}>
                 <Text style={styles.navBtnNextText}>İleri</Text>
-                <ChevronRight size={16} color={COLORS.primaryForeground} />
+                <ChevronRight size={16} color={colors.primaryForeground} />
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -485,11 +491,11 @@ export default function NewContractScreen() {
                 disabled={isPending}
               >
                 {isPending ? (
-                  <ActivityIndicator color={COLORS.background} size="small" />
+                  <ActivityIndicator color={colors.background} size="small" />
                 ) : (
                   <>
                     <Text style={styles.submitBtnFinalText}>Sözleşmeyi İmzala & Gönder</Text>
-                    <CheckCircle2 size={18} color={COLORS.background} />
+                    <CheckCircle2 size={18} color={colors.background} />
                   </>
                 )}
               </TouchableOpacity>
@@ -501,8 +507,9 @@ export default function NewContractScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -510,16 +517,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: colors.border,
   },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  backText: { fontFamily: FONTS.sans, fontSize: 15, fontWeight: '700', color: COLORS.foreground },
-  headerTitle: { fontFamily: FONTS.sans, fontSize: 18, fontWeight: '900', color: COLORS.foreground },
+  backText: { fontFamily: fonts.sans, fontSize: 15, fontWeight: '700', color: colors.foreground },
+  headerTitle: { fontFamily: fonts.sans, fontSize: 18, fontWeight: '900', color: colors.foreground },
   stepsBar: {
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.card,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.card,
   },
   stepsScroll: { paddingHorizontal: 20, gap: 10 },
   stepBadge: {
@@ -528,84 +535,84 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 0,
-    backgroundColor: COLORS.background,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
   stepBadgeActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   stepBadgePast: {
-    backgroundColor: COLORS.emeraldBg,
-    borderColor: COLORS.emerald,
+    backgroundColor: colors.emeraldBg,
+    borderColor: colors.emerald,
   },
-  stepNum: { fontFamily: FONTS.mono, fontSize: 12, fontWeight: '900', color: COLORS.mutedForeground },
-  stepNumActive: { color: COLORS.primaryForeground },
-  stepText: { fontFamily: FONTS.sans, fontSize: 13, fontWeight: '600', color: COLORS.mutedForeground },
-  stepTextActive: { color: COLORS.primaryForeground, fontWeight: '900' },
-  stepTextPast: { color: COLORS.emerald, fontWeight: '700' },
+  stepNum: { fontFamily: fonts.mono, fontSize: 12, fontWeight: '900', color: colors.mutedForeground },
+  stepNumActive: { color: colors.primaryForeground },
+  stepText: { fontFamily: fonts.sans, fontSize: 13, fontWeight: '600', color: colors.mutedForeground },
+  stepTextActive: { color: colors.primaryForeground, fontWeight: '900' },
+  stepTextPast: { color: colors.emerald, fontWeight: '700' },
   scroll: { flex: 1 },
   scrollContent: { padding: 20, paddingBottom: 40 },
   stepContainer: { gap: 20 },
   sectionHeader: { gap: 4 },
-  sectionTitle: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '900', color: COLORS.foreground, letterSpacing: 0.5 },
-  sectionSub: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.mutedForeground },
+  sectionTitle: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '900', color: colors.foreground, letterSpacing: 0.5 },
+  sectionSub: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground },
   inputGroup: { gap: 8 },
-  label: { fontFamily: FONTS.sans, fontSize: 13, fontWeight: '700', color: COLORS.foreground },
+  label: { fontFamily: fonts.sans, fontSize: 13, fontWeight: '700', color: colors.foreground },
   input: {
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 0,
+    borderColor: colors.border,
+    borderRadius: radius.md,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    color: COLORS.foreground,
+    color: colors.foreground,
     fontSize: 14,
-    fontFamily: FONTS.sans,
+    fontFamily: fonts.sans,
   },
   textarea: { height: 110, textAlignVertical: 'top' },
   datePickerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  datePickerText: { fontFamily: FONTS.sans, fontSize: 14, fontWeight: '700', color: COLORS.foreground },
-  daysDiffText: { fontFamily: FONTS.mono, fontSize: 13, color: COLORS.primary, fontWeight: '600' },
+  datePickerText: { fontFamily: fonts.sans, fontSize: 14, fontWeight: '700', color: colors.foreground },
+  daysDiffText: { fontFamily: fonts.mono, fontSize: 13, color: colors.primary, fontWeight: '600' },
   msDatePickerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 14,
   },
-  msDatePickerText: { fontFamily: FONTS.sans, fontSize: 13, fontWeight: '600', color: COLORS.foreground, flex: 1 },
+  msDatePickerText: { fontFamily: fonts.sans, fontSize: 13, fontWeight: '600', color: colors.foreground, flex: 1 },
   gridRow: { flexDirection: 'row', gap: 16 },
   identityRow: { flexDirection: 'row', gap: 10 },
   identityBtn: {
     flex: 1,
     paddingVertical: 12,
-    borderRadius: 0,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     alignItems: 'center',
   },
   identityBtnSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.blueBg,
+    borderColor: colors.primary,
+    backgroundColor: colors.blueBg,
   },
-  identityBtnText: { fontFamily: FONTS.sans, fontSize: 13, fontWeight: '600', color: COLORS.mutedForeground },
-  identityBtnTextSelected: { color: COLORS.primary, fontWeight: '900' },
+  identityBtnText: { fontFamily: fonts.sans, fontSize: 13, fontWeight: '600', color: colors.mutedForeground },
+  identityBtnTextSelected: { color: colors.primary, fontWeight: '900' },
   milestoneHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addBtn: {
     flexDirection: 'row',
@@ -613,17 +620,17 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 0,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.blueBg,
+    borderColor: colors.primary,
+    backgroundColor: colors.blueBg,
   },
-  addBtnText: { fontFamily: FONTS.mono, fontSize: 13, fontWeight: '800', color: COLORS.primary },
+  addBtnText: { fontFamily: fonts.mono, fontSize: 13, fontWeight: '800', color: colors.primary },
   milestoneCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 0,
+    borderColor: colors.border,
+    borderRadius: radius.md,
     padding: 20,
     gap: 16,
   },
@@ -631,65 +638,65 @@ const styles = StyleSheet.create({
   milestoneBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 0,
-    backgroundColor: COLORS.background,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
-  milestoneBadgeText: { fontFamily: FONTS.mono, fontSize: 12, fontWeight: '800', color: COLORS.primary },
+  milestoneBadgeText: { fontFamily: fonts.mono, fontSize: 12, fontWeight: '800', color: colors.primary },
   summaryTopCard: {
     alignItems: 'center',
     padding: 24,
-    borderRadius: 0,
-    backgroundColor: COLORS.card,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: colors.primary,
   },
-  summarySub: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.mutedForeground, marginBottom: 8 },
-  summaryTotal: { fontSize: 36, fontWeight: '900', color: COLORS.primary, fontFamily: FONTS.mono },
-  summaryUnit: { fontSize: 20, color: COLORS.foreground, fontWeight: '700' },
+  summarySub: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, marginBottom: 8 },
+  summaryTotal: { fontSize: 36, fontWeight: '900', color: colors.primary, fontFamily: fonts.mono },
+  summaryUnit: { fontSize: 20, color: colors.foreground, fontWeight: '700' },
   escrowBox: {
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 0,
+    borderColor: colors.border,
+    borderRadius: radius.md,
     padding: 20,
     gap: 16,
   },
-  escrowBoxHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingBottom: 16 },
-  escrowShield: { padding: 10, borderRadius: 0, backgroundColor: COLORS.emeraldBg, borderWidth: 1, borderColor: COLORS.emerald },
-  escrowTitle: { fontFamily: FONTS.sans, fontSize: 15, fontWeight: '800', color: COLORS.foreground },
-  escrowDesc: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.mutedForeground, marginTop: 2 },
+  escrowBoxHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 16 },
+  escrowShield: { padding: 10, borderRadius: radius.md, backgroundColor: colors.emeraldBg, borderWidth: 1, borderColor: colors.emerald },
+  escrowTitle: { fontFamily: fonts.sans, fontSize: 15, fontWeight: '800', color: colors.foreground },
+  escrowDesc: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
   milestoneList: { gap: 10 },
-  milestoneListItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, backgroundColor: COLORS.background, borderRadius: 0, borderWidth: 1, borderColor: COLORS.border },
-  msListItemText: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.foreground, flex: 1, marginRight: 12 },
-  msListItemVal: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '900', color: COLORS.primary },
-  previewTop: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: COLORS.card, padding: 20, borderRadius: 0, borderWidth: 1, borderColor: COLORS.border },
-  previewIcon: { width: 52, height: 52, borderRadius: 0, backgroundColor: COLORS.blueBg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLORS.primary },
-  previewTitle: { fontFamily: FONTS.sans, fontSize: 18, fontWeight: '900', color: COLORS.foreground },
+  milestoneListItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, backgroundColor: colors.background, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  msListItemText: { fontFamily: fonts.sans, fontSize: 14, color: colors.foreground, flex: 1, marginRight: 12 },
+  msListItemVal: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '900', color: colors.primary },
+  previewTop: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: colors.card, padding: 20, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  previewIcon: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.blueBg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.primary },
+  previewTitle: { fontFamily: fonts.sans, fontSize: 18, fontWeight: '900', color: colors.foreground },
   liveBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.emerald },
-  liveText: { fontFamily: FONTS.mono, fontSize: 12, fontWeight: '800', color: COLORS.emerald },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.emerald },
+  liveText: { fontFamily: fonts.mono, fontSize: 12, fontWeight: '800', color: colors.emerald },
   previewGrid: { flexDirection: 'row', gap: 16 },
-  previewBox: { flex: 1, padding: 16, backgroundColor: COLORS.card, borderRadius: 0, borderWidth: 1, borderColor: COLORS.border },
-  previewBoxLabel: { fontFamily: FONTS.mono, fontSize: 11, fontWeight: '700', color: COLORS.mutedForeground, marginBottom: 4 },
-  previewBoxVal: { fontFamily: FONTS.mono, fontSize: 13, fontWeight: '800', color: COLORS.primary },
-  msSummarySection: { gap: 12, backgroundColor: COLORS.card, padding: 20, borderRadius: 0, borderWidth: 1, borderColor: COLORS.border },
-  msSummaryTitle: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '800', color: COLORS.foreground, marginBottom: 4 },
-  msSummaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  msSummaryName: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.mutedForeground, flex: 1, marginRight: 12 },
-  msSummaryBadge: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: COLORS.background, borderRadius: 0, borderWidth: 1, borderColor: COLORS.border },
-  msSummaryBadgeVal: { fontFamily: FONTS.mono, fontSize: 13, fontWeight: '900', color: COLORS.primary },
-  alertBox: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: COLORS.blueBg, padding: 16, borderRadius: 0, borderWidth: 1, borderColor: COLORS.primary },
-  alertBoxText: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.foreground, flex: 1, lineHeight: 18 },
-  navButtonsRow: { flexDirection: 'row', gap: 16, marginTop: 32, paddingTop: 20, borderTopWidth: 1, borderTopColor: COLORS.border },
-  navBtn: { height: 54, borderRadius: 0, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  navBtnBack: { flex: 1, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  navBtnBackText: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '800', color: COLORS.mutedForeground },
+  previewBox: { flex: 1, padding: 16, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  previewBoxLabel: { fontFamily: fonts.mono, fontSize: 11, fontWeight: '700', color: colors.mutedForeground, marginBottom: 4 },
+  previewBoxVal: { fontFamily: fonts.mono, fontSize: 13, fontWeight: '800', color: colors.primary },
+  msSummarySection: { gap: 12, backgroundColor: colors.card, padding: 20, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  msSummaryTitle: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '800', color: colors.foreground, marginBottom: 4 },
+  msSummaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  msSummaryName: { fontFamily: fonts.sans, fontSize: 14, color: colors.mutedForeground, flex: 1, marginRight: 12 },
+  msSummaryBadge: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.background, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  msSummaryBadgeVal: { fontFamily: fonts.mono, fontSize: 13, fontWeight: '900', color: colors.primary },
+  alertBox: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.blueBg, padding: 16, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary },
+  alertBoxText: { fontFamily: fonts.sans, fontSize: 12, color: colors.foreground, flex: 1, lineHeight: 18 },
+  navButtonsRow: { flexDirection: 'row', gap: 16, marginTop: 32, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.border },
+  navBtn: { height: 54, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  navBtnBack: { flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  navBtnBackText: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '800', color: colors.mutedForeground },
   navBtnDisabled: { opacity: 0.5 },
-  navBtnNext: { flex: 2, backgroundColor: COLORS.primary },
-  navBtnNextText: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '900', color: COLORS.primaryForeground },
-  submitBtnFinal: { flex: 2, backgroundColor: COLORS.emerald, borderWidth: 1, borderColor: COLORS.emerald },
-  submitBtnFinalText: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '900', color: COLORS.background },
+  navBtnNext: { flex: 2, backgroundColor: colors.primary },
+  navBtnNextText: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '900', color: colors.primaryForeground },
+  submitBtnFinal: { flex: 2, backgroundColor: colors.emerald, borderWidth: 1, borderColor: colors.emerald },
+  submitBtnFinalText: { fontFamily: fonts.mono, fontSize: 12, fontWeight: '900', color: colors.background },
   submitBtnDisabled: { opacity: 0.5 },
 });

@@ -11,9 +11,10 @@ import { View, StyleSheet } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useWalletStore } from '@/lib/wallet-store';
+import { useThemeStore } from '@/lib/theme-store';
+import { useTheme } from '@/hooks/use-theme';
 import { restoreZkLoginSession } from '@/lib/zklogin';
 import { testSuiConnection } from '@/lib/sui-client';
-import { COLORS } from '@/constants/theme';
 import * as SplashScreen from 'expo-splash-screen';
 
 SplashScreen.preventAutoHideAsync().catch(() => { });
@@ -24,9 +25,14 @@ const queryClient = new QueryClient({
 
 function RootLayoutInner() {
   const { loadFromStorage, setAddress, disconnect } = useWalletStore();
+  const { loadTheme } = useThemeStore();
+  const { colors, isDark } = useTheme();
 
   useEffect(() => {
     (async () => {
+      // Tema store'unu yükle (Yerel depolamadan geri yükler)
+      await loadTheme();
+
       const ok = await testSuiConnection();
       if (!ok) {
         console.error('[Layout] Sui RPC erişilemiyor!');
@@ -51,8 +57,8 @@ function RootLayoutInner() {
   }, []);
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="light" backgroundColor={COLORS.background} />
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.background} />
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="login" />
@@ -73,5 +79,5 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.background },
+  root: { flex: 1 },
 });

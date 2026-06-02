@@ -1,5 +1,6 @@
 /**
- * Explore screen — mirrors frontend explore/page.tsx
+ * Explore Screen — Pazar Yeri & İlan Keşfi
+ * Fully refactored to support dynamic themes, premium design tokens, and corporate terminology.
  */
 
 import React, { useState, useMemo } from 'react';
@@ -14,11 +15,11 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { useContracts } from '@/hooks/use-contracts';
+import { useTheme } from '@/hooks/use-theme';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import { ArrowRight, Search } from 'lucide-react-native';
 import { mistToSui } from '@/types';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
 
 const TABS = ['En Yeniler', 'Yüksek Bütçeli', 'Düşük Bütçeli'];
 
@@ -26,6 +27,12 @@ export default function ExploreScreen() {
   const { contracts, loading } = useContracts();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('En Yeniler');
+  const { colors, spacing, radius, fonts } = useTheme();
+
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
 
   const openJobs = useMemo(() => {
     const filtered = contracts
@@ -71,14 +78,14 @@ export default function ExploreScreen() {
           <View style={styles.liveBadge}>
             <View style={styles.liveDot} />
             <Text style={styles.liveText}>
-              {loading ? 'BAĞLANIYOR...' : `${openJobs.length} AÇIK İLAN · CANLI`}
+              {loading ? 'SENKRONİZE EDİLİYOR...' : `${openJobs.length} AKTİF İŞ İLANI · CANLI`}
             </Text>
           </View>
           <Text style={styles.title}>
-            Açık <Text style={styles.titleGradient}>İşler</Text>
+            Aktif <Text style={styles.titleGradient}>İlanlar</Text>
           </Text>
           <Text style={styles.subtitle}>
-            Sui Blockchain üzerinde Escrow güvencesiyle kilitlenmiş ve yetenekli uzmanları bekleyen doğrulanmış iş fırsatları.
+            Sui Blockchain üzerinde akıllı sözleşme güvencesiyle fonlanmış, uzman partnerlerini bekleyen kurumsal iş fırsatları.
           </Text>
         </View>
 
@@ -94,6 +101,7 @@ export default function ExploreScreen() {
                       key={tab}
                       style={[styles.tabBtn, isActive && styles.tabBtnActive]}
                       onPress={() => setActiveTab(tab)}
+                      activeOpacity={0.7}
                     >
                       <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
                         {tab}
@@ -105,10 +113,10 @@ export default function ExploreScreen() {
             </ScrollView>
 
             <View style={styles.searchBox}>
-              <Search size={14} color={COLORS.mutedForeground} style={styles.searchIcon} />
+              <Search size={14} color={colors.mutedForeground} style={styles.searchIcon} />
               <TextInput
-                placeholder="Başlık veya ID ile ilan ara..."
-                placeholderTextColor={COLORS.mutedForeground}
+                placeholder="Pozisyon, yetkinlik veya Protokol ID ile ara..."
+                placeholderTextColor={colors.mutedForeground}
                 value={search}
                 onChangeText={setSearch}
                 style={styles.searchInput}
@@ -119,8 +127,8 @@ export default function ExploreScreen() {
           {/* Content */}
           {loading ? (
             <View style={styles.emptyContainer}>
-              <ActivityIndicator color={COLORS.primary} size="large" />
-              <Text style={styles.loadingSub}>BLOCKCHAIN SENKRONİZE EDİLİYOR</Text>
+              <ActivityIndicator color={colors.primary} size="large" />
+              <Text style={styles.loadingSub}>BLOCKCHAIN AĞI BAĞLANTISI</Text>
             </View>
           ) : openJobs.length > 0 ? (
             <View style={styles.jobsGrid}>
@@ -129,12 +137,13 @@ export default function ExploreScreen() {
                   key={job.id}
                   style={styles.jobCard}
                   onPress={() => router.push(`/contracts/${job.id}` as any)}
+                  activeOpacity={0.7}
                 >
                   <View style={styles.jobTop}>
                     <Text style={styles.jobBudget}>
                       {mistToSui(job.total_budget)} <Text style={styles.jobUnit}>SUI</Text>
                     </Text>
-                    <ArrowRight size={16} color={COLORS.mutedForeground} />
+                    <ArrowRight size={16} color={colors.primary} />
                   </View>
                   <Text style={styles.jobTitle} numberOfLines={1}>
                     {job.title}
@@ -144,7 +153,7 @@ export default function ExploreScreen() {
                   </Text>
                   <View style={styles.jobFooter}>
                     <Text style={styles.jobClient}>
-                      {job.client.slice(0, 10)}...{job.client.slice(-6)}
+                      Müşteri Protokol ID: {job.client.slice(0, 12)}...{job.client.slice(-8)}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -155,7 +164,7 @@ export default function ExploreScreen() {
               <Text style={styles.emptyIcon}>·</Text>
               <Text style={styles.emptyText}>Pazar yerinde henüz aktif bir iş ilanı bulunmuyor.</Text>
               <Button onPress={() => router.push('/contracts/new')} size="sm">
-                Yeni Bir İş İlanı Yayınlayın
+                Yeni Bir İş Anlaşması Yayınlayın
               </Button>
             </View>
           )}
@@ -165,93 +174,99 @@ export default function ExploreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
-  header: {
-    paddingHorizontal: SPACING['2xl'],
-    paddingTop: 56,
-    paddingBottom: SPACING['2xl'],
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.emerald },
-  liveText: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.emerald, letterSpacing: 1.5 },
-  title: {
-    fontFamily: FONTS.sans,
-    fontSize: 36,
-    fontWeight: '900',
-    color: COLORS.foreground,
-    letterSpacing: -1,
-  },
-  titleGradient: { color: 'rgba(240,246,255,0.7)' },
-  subtitle: {
-    fontFamily: FONTS.sans,
-    fontSize: 13,
-    color: COLORS.mutedForeground,
-    marginTop: 8,
-    lineHeight: 20,
-  },
-  section: { padding: SPACING['2xl'], gap: 24 },
-  filterBar: { gap: 16 },
-  tabsScroll: { flexGrow: 0 },
-  tabsBox: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
-  },
-  tabBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRightWidth: 1,
-    borderRightColor: COLORS.border,
-  },
-  tabBtnActive: { backgroundColor: COLORS.primary },
-  tabText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.mutedForeground },
-  tabTextActive: { color: COLORS.background, fontWeight: '700' },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
-    height: 40,
-    paddingHorizontal: 12,
-  },
-  searchIcon: { marginRight: 8 },
-  searchInput: {
-    flex: 1,
-    fontFamily: FONTS.mono,
-    fontSize: 12,
-    color: COLORS.foreground,
-  },
-  emptyContainer: { paddingVertical: 80, alignItems: 'center', gap: 12 },
-  loadingSub: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, letterSpacing: 2 },
-  jobsGrid: { gap: 16 },
-  jobCard: {
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.xl,
-    gap: 12,
-  },
-  jobTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  jobBudget: { fontFamily: FONTS.mono, fontSize: 22, fontWeight: '900', color: COLORS.primary },
-  jobUnit: { fontSize: 14, color: 'rgba(79,195,247,0.5)', fontWeight: '400' },
-  jobTitle: { fontFamily: FONTS.sans, fontSize: 17, fontWeight: '700', color: COLORS.foreground },
-  jobDesc: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.mutedForeground, lineHeight: 18 },
-  jobFooter: { marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.border },
-  jobClient: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, marginTop: 8 },
-  emptyBox: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
-    paddingVertical: 80,
-    alignItems: 'center',
-  },
-  emptyIcon: { fontFamily: FONTS.sans, fontSize: 48, fontWeight: '900', color: COLORS.border, marginBottom: 12 },
-  emptyText: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.mutedForeground, marginBottom: 20 },
-});
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    scroll: { flex: 1 },
+    scrollContent: { paddingBottom: 40 },
+    header: {
+      paddingHorizontal: spacing['2xl'],
+      paddingTop: 56,
+      paddingBottom: spacing['2xl'],
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
+    liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.emerald },
+    liveText: { fontFamily: fonts.mono, fontSize: 9, color: colors.emerald, letterSpacing: 1.5, fontWeight: '700' },
+    title: {
+      fontFamily: fonts.sans,
+      fontSize: 36,
+      fontWeight: '900',
+      color: colors.foreground,
+      letterSpacing: -1,
+    },
+    titleGradient: { color: colors.primary },
+    subtitle: {
+      fontFamily: fonts.sans,
+      fontSize: 13,
+      color: colors.mutedForeground,
+      marginTop: 8,
+      lineHeight: 20,
+    },
+    section: { padding: spacing['2xl'], gap: 24 },
+    filterBar: { gap: 16 },
+    tabsScroll: { flexGrow: 0 },
+    tabsBox: {
+      flexDirection: 'row',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      borderRadius: radius.md,
+      overflow: 'hidden',
+    },
+    tabBtn: {
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRightWidth: 1,
+      borderRightColor: colors.border,
+    },
+    tabBtnActive: { backgroundColor: colors.primary },
+    tabText: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground },
+    tabTextActive: { color: colors.primaryForeground, fontWeight: '700' },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      height: 40,
+      paddingHorizontal: 12,
+      borderRadius: radius.md,
+    },
+    searchIcon: { marginRight: 8 },
+    searchInput: {
+      flex: 1,
+      fontFamily: fonts.mono,
+      fontSize: 12,
+      color: colors.foreground,
+    },
+    emptyContainer: { paddingVertical: 80, alignItems: 'center', gap: 12 },
+    loadingSub: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, letterSpacing: 2 },
+    jobsGrid: { gap: 16 },
+    jobCard: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.xl,
+      borderRadius: radius.lg,
+      gap: 12,
+    },
+    jobTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    jobBudget: { fontFamily: fonts.mono, fontSize: 22, fontWeight: '900', color: colors.primary },
+    jobUnit: { fontSize: 14, color: colors.primary, fontWeight: '400' },
+    jobTitle: { fontFamily: fonts.sans, fontSize: 17, fontWeight: '700', color: colors.foreground },
+    jobDesc: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, lineHeight: 18 },
+    jobFooter: { marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+    jobClient: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground },
+    emptyBox: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      paddingVertical: 80,
+      alignItems: 'center',
+      borderRadius: radius.lg,
+    },
+    emptyIcon: { fontFamily: fonts.sans, fontSize: 48, fontWeight: '900', color: colors.border, marginBottom: 12 },
+    emptyText: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginBottom: 20, textAlign: 'center', paddingHorizontal: 20 },
+  });

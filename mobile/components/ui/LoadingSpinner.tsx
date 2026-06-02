@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, View, Text, StyleSheet } from 'react-native';
-import { COLORS, FONTS } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 interface Props {
   label?: string;
@@ -8,11 +8,17 @@ interface Props {
   color?: string;
 }
 
-export default function LoadingSpinner({ label, size = 24, color = COLORS.primary }: Props) {
+export default function LoadingSpinner({ label, size = 24, color }: Props) {
+  const { colors, fonts } = useTheme();
+
   return (
     <View style={styles.container}>
-      <ActivityIndicator size={size} color={color} />
-      {label && <Text style={styles.label}>{label}</Text>}
+      <ActivityIndicator size={size} color={color || colors.primary} />
+      {label && (
+        <Text style={[styles.label, { fontFamily: fonts.mono, color: colors.mutedForeground }]}>
+          {label}
+        </Text>
+      )}
     </View>
   );
 }
@@ -26,9 +32,7 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
   },
   label: {
-    fontFamily: FONTS.mono,
     fontSize: 10,
-    color: COLORS.mutedForeground,
     textTransform: 'uppercase',
     letterSpacing: 2,
   },

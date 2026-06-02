@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
-import { COLORS, RADIUS } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 interface CardProps {
   children: React.ReactNode;
@@ -9,8 +9,21 @@ interface CardProps {
 }
 
 export default function Card({ children, style, noBorder = false }: CardProps) {
+  const { colors, radius } = useTheme();
+
   return (
-    <View style={[styles.card, noBorder && styles.noBorder, style]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderRadius: radius.lg,
+        },
+        noBorder && styles.noBorder,
+        style,
+      ]}
+    >
       {children}
     </View>
   );
@@ -18,10 +31,7 @@ export default function Card({ children, style, noBorder = false }: CardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS,
   },
   noBorder: {
     borderWidth: 0,

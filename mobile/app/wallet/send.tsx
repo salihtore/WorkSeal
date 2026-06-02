@@ -2,7 +2,7 @@
  * Slush Wallet Send SUI screen
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -18,9 +18,15 @@ import { useWalletStore } from '@/lib/wallet-store';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import { ArrowLeft, Send, Wallet, AlertTriangle } from 'lucide-react-native';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function WalletSendScreen() {
+  const { colors, spacing, radius, fonts } = useTheme();
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
+
   const { address, balance, transferSui } = useWalletStore();
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
@@ -63,7 +69,7 @@ export default function WalletSendScreen() {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-            <ArrowLeft size={20} color={COLORS.foreground} />
+            <ArrowLeft size={20} color={colors.foreground} />
           </TouchableOpacity>
           <Text style={styles.title}>SUI Gönder</Text>
           <View style={{ width: 20 }} />
@@ -72,7 +78,7 @@ export default function WalletSendScreen() {
         <View style={styles.section}>
           {/* Bakiye Özeti */}
           <View style={styles.balancePill}>
-            <Wallet size={16} color={COLORS.primary} />
+            <Wallet size={16} color={colors.primary} />
             <Text style={styles.balancePillText}>
               Kullanılabilir: <Text style={styles.balanceHighlight}>{balance} SUI</Text>
             </Text>
@@ -85,7 +91,7 @@ export default function WalletSendScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="0x..."
-                placeholderTextColor={COLORS.mutedForeground}
+                placeholderTextColor={colors.mutedForeground}
                 value={recipient}
                 onChangeText={setRecipient}
                 autoCapitalize="none"
@@ -104,7 +110,7 @@ export default function WalletSendScreen() {
                 <TextInput
                   style={styles.amountInput}
                   placeholder="0.00"
-                  placeholderTextColor={COLORS.mutedForeground}
+                  placeholderTextColor={colors.mutedForeground}
                   keyboardType="numeric"
                   value={amount}
                   onChangeText={setAmount}
@@ -130,10 +136,10 @@ export default function WalletSendScreen() {
               style={{ marginTop: 12 }}
             >
               {loading ? (
-                <ActivityIndicator color={COLORS.background} />
+                <ActivityIndicator color={colors.background} />
               ) : (
                 <>
-                  <Send size={16} color={COLORS.background} />
+                  <Send size={16} color={colors.background} />
                   <Text style={styles.sendBtnText}>İşlemi İmzala & İlet</Text>
                 </>
               )}
@@ -142,7 +148,7 @@ export default function WalletSendScreen() {
 
           {/* Uyarı Kutusu */}
           <View style={styles.warnBox}>
-            <AlertTriangle size={20} color={COLORS.primary} />
+            <AlertTriangle size={20} color={colors.primary} />
             <Text style={styles.warnText}>
               Sui Testnet üzerinde yapılan transferler geri alınamaz. Lütfen alıcı adresini iki kez kontrol edin.
             </Text>
@@ -153,68 +159,75 @@ export default function WalletSendScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 40 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: SPACING['2xl'],
+    paddingHorizontal: spacing['2xl'],
     paddingTop: 56,
-    paddingBottom: SPACING.xl,
+    paddingBottom: spacing.xl,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: colors.border,
   },
   backBtn: { padding: 8, marginLeft: -8 },
-  title: { fontFamily: FONTS.sans, fontSize: 20, fontWeight: '700', color: COLORS.foreground },
-  section: { padding: SPACING['2xl'], gap: 20 },
+  title: { fontFamily: fonts.sans, fontSize: 20, fontWeight: '700', color: colors.foreground },
+  section: { padding: spacing['2xl'], gap: 20 },
   balancePill: {
+      borderRadius: radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.card,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     paddingVertical: 12,
   },
-  balancePillText: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.mutedForeground },
-  balanceHighlight: { color: COLORS.primary, fontWeight: '700' },
-  card: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, padding: SPACING['2xl'], gap: 24 },
+  balancePillText: { fontFamily: fonts.mono, fontSize: 12, color: colors.mutedForeground },
+  balanceHighlight: { color: colors.primary, fontWeight: '700' },
+  card: {
+      borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: spacing['2xl'], gap: 24 },
   inputGroup: { gap: 8 },
-  label: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, letterSpacing: 1.5 },
+  label: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, letterSpacing: 1.5 },
   input: {
+      borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
     paddingHorizontal: 16,
     height: 48,
-    fontFamily: FONTS.mono,
+    fontFamily: fonts.mono,
     fontSize: 13,
-    color: COLORS.foreground,
+    color: colors.foreground,
   },
   amountHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  maxText: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.primary, fontWeight: '700' },
+  maxText: { fontFamily: fonts.mono, fontSize: 11, color: colors.primary, fontWeight: '700' },
   amountInputBox: {
+      borderRadius: radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
     paddingHorizontal: 16,
     height: 56,
   },
-  amountInput: { flex: 1, fontFamily: FONTS.sans, fontSize: 24, fontWeight: '700', color: COLORS.foreground },
-  unitText: { fontFamily: FONTS.mono, fontSize: 16, fontWeight: '700', color: COLORS.primary, marginLeft: 12 },
-  feeBox: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: 'rgba(255,255,255,0.02)', padding: 16, gap: 8 },
+  amountInput: { flex: 1, fontFamily: fonts.sans, fontSize: 24, fontWeight: '700', color: colors.foreground },
+  unitText: { fontFamily: fonts.mono, fontSize: 16, fontWeight: '700', color: colors.primary, marginLeft: 12 },
+  feeBox: {
+      borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.02)', padding: 16, gap: 8 },
   feeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  feeLabel: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.mutedForeground },
-  feeValue: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.foreground, fontWeight: '700' },
-  feeValueNet: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.emerald, fontWeight: '700' },
-  sendBtnText: { fontFamily: FONTS.sans, fontSize: 14, fontWeight: '700', color: COLORS.background },
+  feeLabel: { fontFamily: fonts.mono, fontSize: 11, color: colors.mutedForeground },
+  feeValue: { fontFamily: fonts.mono, fontSize: 11, color: colors.foreground, fontWeight: '700' },
+  feeValueNet: { fontFamily: fonts.mono, fontSize: 11, color: colors.emerald, fontWeight: '700' },
+  sendBtnText: { fontFamily: fonts.sans, fontSize: 14, fontWeight: '700', color: colors.background },
   warnBox: {
+      borderRadius: radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -223,5 +236,5 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(79,195,247,0.05)',
     padding: 16,
   },
-  warnText: { flex: 1, fontFamily: FONTS.mono, fontSize: 11, color: COLORS.foreground, lineHeight: 16 },
+  warnText: { flex: 1, fontFamily: fonts.mono, fontSize: 11, color: colors.foreground, lineHeight: 16 },
 });

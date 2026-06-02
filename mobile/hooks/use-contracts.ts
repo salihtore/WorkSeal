@@ -86,7 +86,7 @@ export function useContracts(userAddress?: string | null) {
 
       setContracts(allParsed);
     } catch (err: any) {
-      console.error('[useContracts] Sözleşmeler çekilirken hata:', err);
+      console.warn('[useContracts] Sözleşmeler çekilirken ağ zaman aşımı oluştu:', err?.message || err);
       setErrorMessage(err.message || 'Sözleşmeler yüklenemedi.');
     } finally {
       setLoading(false);

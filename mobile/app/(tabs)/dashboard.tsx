@@ -1,5 +1,5 @@
 /**
- * Dashboard screen — mirrors frontend dashboard/page.tsx
+ * Dashboard screen — Çalışma Konsolu
  */
 
 import React, { useState, useMemo } from 'react';
@@ -14,6 +14,7 @@ import {
 import { router } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
+import { useTheme } from '@/hooks/use-theme';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import {
@@ -22,16 +23,23 @@ import {
   Zap,
   ShieldCheck,
   AlertTriangle,
+  Receipt,
+  HelpCircle,
 } from 'lucide-react-native';
 import { mistToSui, getStatusLabel, getStatusColor } from '@/types';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
 
-const TABS = ['Genel Bakış', 'Pazar Yeri', 'Sözleşmelerim'];
+const TABS = ['Genel Bakış', 'İlan Havuzu', 'Sözleşmeler'];
 
 export default function DashboardScreen() {
   const { address } = useWalletStore();
   const { contracts, loading } = useContracts(address);
   const [activeTab, setActiveTab] = useState('Genel Bakış');
+  const { colors, spacing, radius, fonts } = useTheme();
+
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
 
   const myContracts = useMemo(() => {
     if (!address) return [];
@@ -70,21 +78,48 @@ export default function DashboardScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.push('/wallet' as any)}>
-            <Text style={styles.headerSubtitle}>
-              SUI TESTNET ·{' '}
+          <TouchableOpacity
+            onPress={() => router.push('/wallet' as any)}
+            style={{ flex: 1, marginRight: 12 }}
+            activeOpacity={0.7}
+          >
+            <Text
+              style={styles.headerSubtitle}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
               {address ? `${address.slice(0, 8)}...${address.slice(-4)}` : 'BAĞLI DEĞİL'}
             </Text>
-            <Text style={styles.title}>Dashboard</Text>
+            <Text style={styles.title} numberOfLines={1}>Ana Sayfa</Text>
           </TouchableOpacity>
           <Button
             onPress={() => router.push('/contracts/new')}
             size="sm"
             style={styles.newBtn as any}
           >
-            <Plus size={16} color={COLORS.background} />
-            <Text style={styles.newBtnText}>Yeni Sözleşme</Text>
+            <Plus size={16} color={colors.primaryForeground} />
+            <Text style={styles.newBtnText}>Sözleşme Oluştur</Text>
           </Button>
+        </View>
+
+        {/* Hızlı Erişim Kısayolları (Seçenek A Entegrasyonu) */}
+        <View style={styles.quickAccessBar}>
+          <TouchableOpacity
+            style={styles.quickAccessBtn}
+            onPress={() => router.push('/(tabs)/invoices' as any)}
+            activeOpacity={0.7}
+          >
+            <Receipt size={14} color={colors.primary} />
+            <Text style={styles.quickAccessText}>Belge Arşivi</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickAccessBtn}
+            onPress={() => router.push('/(tabs)/support' as any)}
+            activeOpacity={0.7}
+          >
+            <HelpCircle size={14} color={colors.primary} />
+            <Text style={styles.quickAccessText}>Destek Merkezi</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Tabs */}
@@ -107,15 +142,15 @@ export default function DashboardScreen() {
           </ScrollView>
         </View>
 
-        {/* ── GENEL BAKIŞ ── */}
+        {/* ── KONSOL ÖZETİ ── */}
         {activeTab === 'Genel Bakış' && (
           <View style={styles.section}>
             {/* Stats Grid */}
             <View style={styles.statsGrid}>
               {[
-                { label: 'AKTİF İŞ', value: stats.active.toString(), Icon: Zap, accent: true },
-                { label: 'ESCROW (SUI)', value: stats.escrow, Icon: ShieldCheck, accent: false },
-                { label: 'ANLAŞMAZLIK', value: stats.disputed.toString(), Icon: AlertTriangle, accent: false },
+                { label: 'YÜRÜRLÜKTEKİ İŞLER', value: stats.active.toString(), Icon: Zap, accent: true },
+                { label: 'GÜVENCE FONU (SUI)', value: stats.escrow, Icon: ShieldCheck, accent: false },
+                { label: 'UYUŞMAZLIK DAVALARI', value: stats.disputed.toString(), Icon: AlertTriangle, accent: false },
               ].map(({ label, value, accent }) => (
                 <View key={label} style={styles.statCard}>
                   <Text style={styles.statLabel}>{label}</Text>
@@ -131,19 +166,19 @@ export default function DashboardScreen() {
             {/* Recent Contracts */}
             <View style={styles.tableCard}>
               <View style={styles.tableHeader}>
-                <Text style={styles.tableTitle}>SON İŞLEMLERİM</Text>
+                <Text style={styles.tableTitle}>SON GÜVENCELİ İŞLEMLER</Text>
                 <TouchableOpacity
                   style={styles.seeAllBtn}
-                  onPress={() => setActiveTab('Sözleşmelerim')}
+                  onPress={() => setActiveTab('Güvenceli İşlemler')}
                 >
                   <Text style={styles.seeAllText}>Tümü</Text>
-                  <ArrowRight size={12} color={COLORS.primary} />
+                  <ArrowRight size={12} color={colors.primary} />
                 </TouchableOpacity>
               </View>
 
               {loading ? (
                 <View style={styles.emptyContainer}>
-                  <ActivityIndicator color={COLORS.primary} size="small" />
+                  <ActivityIndicator color={colors.primary} size="small" />
                 </View>
               ) : myContracts.length === 0 ? (
                 <View style={styles.emptyContainer}>
@@ -153,7 +188,7 @@ export default function DashboardScreen() {
                     size="sm"
                     style={{ marginTop: 16 }}
                   >
-                    İlk Akıllı Sözleşmenizi Başlatın
+                    İlk Akıllı Anlaşmanızı Başlatın
                   </Button>
                 </View>
               ) : (
@@ -178,13 +213,17 @@ export default function DashboardScreen() {
                       <View
                         style={[
                           styles.badge,
-                          { borderColor: getStatusColor(c.status).border },
+                          {
+                            borderColor: getStatusColor(c.status).border,
+                            backgroundColor: getStatusColor(c.status).bg,
+                            borderRadius: radius.xs,
+                          },
                         ]}
                       >
                         <Text
                           style={[
                             styles.badgeText,
-                            { color: getStatusColor(c.status).text },
+                            { color: getStatusColor(c.status).text, fontFamily: fonts.mono },
                           ]}
                         >
                           {getStatusLabel(c.status)}
@@ -198,12 +237,12 @@ export default function DashboardScreen() {
           </View>
         )}
 
-        {/* ── PAZAR YERİ ── */}
-        {activeTab === 'Pazar Yeri' && (
+        {/* ── İŞ FIRSATLARI ── */}
+        {activeTab === 'İlan Havuzu' && (
           <View style={styles.section}>
             {loading ? (
               <View style={styles.emptyContainer}>
-                <ActivityIndicator color={COLORS.primary} size="small" />
+                <ActivityIndicator color={colors.primary} size="small" />
               </View>
             ) : openJobs.length === 0 ? (
               <View style={styles.emptyContainer}>
@@ -221,7 +260,7 @@ export default function DashboardScreen() {
                       <Text style={styles.jobBudget}>
                         {mistToSui(job.total_budget)} SUI
                       </Text>
-                      <ArrowRight size={16} color={COLORS.mutedForeground} />
+                      <ArrowRight size={16} color={colors.mutedForeground} />
                     </View>
                     <Text style={styles.jobTitle} numberOfLines={1}>
                       {job.title}
@@ -240,20 +279,20 @@ export default function DashboardScreen() {
                   onPress={() => router.push('/(tabs)/explore')}
                 >
                   <Text style={styles.moreText}>Tüm Açık İlanları Keşfet</Text>
-                  <ArrowRight size={16} color={COLORS.mutedForeground} />
+                  <ArrowRight size={16} color={colors.mutedForeground} />
                 </TouchableOpacity>
               </View>
             )}
           </View>
         )}
 
-        {/* ── SÖZLEŞMELERİM ── */}
-        {activeTab === 'Sözleşmelerim' && (
+        {/* ── GÜVENCELİ İŞLEMLER ── */}
+        {activeTab === 'Sözleşmeler' && (
           <View style={styles.section}>
             <View style={styles.tableCard}>
               {loading ? (
                 <View style={styles.emptyContainer}>
-                  <ActivityIndicator color={COLORS.primary} size="small" />
+                  <ActivityIndicator color={colors.primary} size="small" />
                 </View>
               ) : myContracts.length === 0 ? (
                 <View style={styles.emptyContainer}>
@@ -263,7 +302,7 @@ export default function DashboardScreen() {
                     size="sm"
                     style={{ marginTop: 16 }}
                   >
-                    İlk Akıllı Sözleşmenizi Başlatın
+                    İlk Akıllı Anlaşmanızı Başlatın
                   </Button>
                 </View>
               ) : (
@@ -285,12 +324,12 @@ export default function DashboardScreen() {
                       <Text style={styles.rowAmount}>
                         {mistToSui(c.total_budget)} SUI
                       </Text>
-                      <View style={styles.badge}>
-                        <Text style={styles.badgeText}>
+                      <View style={[styles.badge, { borderRadius: radius.xs }]}>
+                        <Text style={[styles.badgeText, { fontFamily: fonts.mono, color: colors.foreground }]}>
                           {getStatusLabel(c.status)}
                         </Text>
                       </View>
-                      <ArrowRight size={14} color={COLORS.mutedForeground} />
+                      <ArrowRight size={14} color={colors.mutedForeground} />
                     </View>
                   </TouchableOpacity>
                 ))
@@ -303,162 +342,192 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING['2xl'],
-    paddingTop: 56,
-    paddingBottom: SPACING['2xl'],
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  headerSubtitle: {
-    fontFamily: FONTS.mono,
-    fontSize: 9,
-    color: 'rgba(79,195,247,0.6)',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
-  title: {
-    fontFamily: FONTS.sans,
-    fontSize: 36,
-    fontWeight: '900',
-    color: COLORS.foreground,
-    letterSpacing: -1,
-  },
-  newBtn: {
-    backgroundColor: COLORS.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    height: 40,
-    borderRadius: 0,
-  },
-  newBtnText: {
-    fontFamily: FONTS.sans,
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.background,
-  },
-  tabsContainer: {
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    paddingHorizontal: SPACING['2xl'],
-  },
-  tabBtn: {
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-    marginRight: 8,
-  },
-  tabBtnActive: { borderBottomColor: COLORS.primary },
-  tabText: {
-    fontFamily: FONTS.sans,
-    fontSize: 14,
-    color: COLORS.mutedForeground,
-  },
-  tabTextActive: { color: COLORS.primary, fontWeight: '700' },
-  section: { padding: SPACING['2xl'], gap: 24 },
-  statsGrid: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
-  },
-  statCard: {
-    flex: 1,
-    padding: SPACING.xl,
-    borderRightWidth: 1,
-    borderRightColor: COLORS.border,
-    alignItems: 'flex-start',
-  },
-  statLabel: {
-    fontFamily: FONTS.mono,
-    fontSize: 9,
-    color: COLORS.mutedForeground,
-    marginBottom: 8,
-  },
-  statValue: {
-    fontFamily: FONTS.mono,
-    fontSize: 24,
-    fontWeight: '900',
-    color: COLORS.foreground,
-  },
-  statValueAccent: { color: COLORS.primary },
-  tableCard: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
-  },
-  tableHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  tableTitle: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    color: COLORS.mutedForeground,
-    letterSpacing: 2,
-  },
-  seeAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  seeAllText: {
-    fontFamily: FONTS.mono,
-    fontSize: 11,
-    color: COLORS.primary,
-  },
-  emptyContainer: { paddingVertical: 48, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.mutedForeground },
-  tableRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  rowLeft: { flex: 1, marginRight: 16 },
-  rowTitle: { fontFamily: FONTS.sans, fontSize: 15, fontWeight: '700', color: COLORS.foreground, marginBottom: 4 },
-  rowId: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground },
-  rowRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowAmount: { fontFamily: FONTS.mono, fontSize: 13, fontWeight: '700', color: COLORS.primary },
-  badge: { borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { fontFamily: FONTS.mono, fontSize: 9, color: COLORS.foreground },
-  marketplaceGrid: { gap: 16 },
-  jobCard: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.xl,
-    gap: 8,
-  },
-  jobHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  jobBudget: { fontFamily: FONTS.mono, fontSize: 18, fontWeight: '900', color: COLORS.primary },
-  jobTitle: { fontFamily: FONTS.sans, fontSize: 16, fontWeight: '700', color: COLORS.foreground },
-  jobDesc: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.mutedForeground, lineHeight: 18 },
-  jobClient: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, marginTop: 8 },
-  moreCard: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderStyle: 'dashed',
-    padding: SPACING['2xl'],
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 8,
-  },
-  moreText: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.mutedForeground },
-});
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    scroll: { flex: 1 },
+    scrollContent: { paddingBottom: 40 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing['2xl'],
+      paddingTop: 56,
+      paddingBottom: spacing['2xl'],
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    headerSubtitle: {
+      fontFamily: fonts.mono,
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 1.5,
+      textTransform: 'uppercase',
+      marginBottom: 8,
+    },
+    title: {
+      fontFamily: fonts.sans,
+      fontSize: 36,
+      fontWeight: '900',
+      color: colors.foreground,
+      letterSpacing: -1,
+    },
+    newBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 12,
+      height: 40,
+      flexShrink: 1,
+    },
+    newBtnText: {
+      fontFamily: fonts.sans,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    quickAccessBar: {
+      flexDirection: 'row',
+      gap: 12,
+      paddingHorizontal: spacing['2xl'],
+      marginTop: 16,
+      marginBottom: 8,
+    },
+    quickAccessBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.md,
+      height: 40,
+    },
+    quickAccessText: {
+      fontFamily: fonts.sans,
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.foreground,
+    },
+    tabsContainer: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      paddingHorizontal: spacing['2xl'],
+    },
+    tabBtn: {
+      paddingVertical: 16,
+      paddingHorizontal: 16,
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
+      marginRight: 8,
+    },
+    tabBtnActive: { borderBottomColor: colors.primary },
+    tabText: {
+      fontFamily: fonts.sans,
+      fontSize: 14,
+      color: colors.mutedForeground,
+    },
+    tabTextActive: { color: colors.primary, fontWeight: '700' },
+    section: { padding: spacing['2xl'], gap: 24 },
+    statsGrid: {
+      flexDirection: 'row',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    statCard: {
+      flex: 1,
+      padding: spacing.xl,
+      borderRightWidth: 1,
+      borderRightColor: colors.border,
+      alignItems: 'flex-start',
+    },
+    statLabel: {
+      fontFamily: fonts.mono,
+      fontSize: 8,
+      color: colors.mutedForeground,
+      marginBottom: 8,
+    },
+    statValue: {
+      fontFamily: fonts.mono,
+      fontSize: 24,
+      fontWeight: '900',
+      color: colors.foreground,
+    },
+    statValueAccent: { color: colors.primary },
+    tableCard: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    tableHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    tableTitle: {
+      fontFamily: fonts.mono,
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 1.5,
+    },
+    seeAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    seeAllText: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      color: colors.primary,
+    },
+    emptyContainer: { paddingVertical: 48, alignItems: 'center', justifyContent: 'center' },
+    emptyText: { fontFamily: fonts.mono, fontSize: 12, color: colors.mutedForeground, textAlign: 'center', paddingHorizontal: 20 },
+    tableRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    rowLeft: { flex: 1, marginRight: 16 },
+    rowTitle: { fontFamily: fonts.sans, fontSize: 15, fontWeight: '700', color: colors.foreground, marginBottom: 4 },
+    rowId: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground },
+    rowRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    rowAmount: { fontFamily: fonts.mono, fontSize: 13, fontWeight: '700', color: colors.primary },
+    badge: { borderWidth: 1, borderColor: colors.border, paddingHorizontal: 8, paddingVertical: 4 },
+    badgeText: { fontSize: 9 },
+    marketplaceGrid: { gap: 16 },
+    jobCard: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.lg,
+      padding: spacing.xl,
+      gap: 8,
+    },
+    jobHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    jobBudget: { fontFamily: fonts.mono, fontSize: 18, fontWeight: '900', color: colors.primary },
+    jobTitle: { fontFamily: fonts.sans, fontSize: 16, fontWeight: '700', color: colors.foreground },
+    jobDesc: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, lineHeight: 18 },
+    jobClient: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, marginTop: 8 },
+    moreCard: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderStyle: 'dashed',
+      borderRadius: radius.lg,
+      padding: spacing['2xl'],
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row',
+      gap: 8,
+    },
+    moreText: { fontFamily: fonts.mono, fontSize: 12, color: colors.mutedForeground },
+  });

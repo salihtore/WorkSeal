@@ -1,5 +1,6 @@
 /**
- * Operations Hub: Contracts & Disputes
+ * Operations Hub: Contracts & Disputes (Akıllı Anlaşmalar & Uyuşmazlık Yönetimi)
+ * Fully refactored to support dynamic themes, premium design tokens, and corporate terminology.
  */
 
 import React, { useState, useMemo } from 'react';
@@ -15,6 +16,7 @@ import {
 import { router } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
+import { useTheme } from '@/hooks/use-theme';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import {
@@ -27,9 +29,8 @@ import {
   CheckCircle2,
 } from 'lucide-react-native';
 import { mistToSui, getStatusLabel, getStatusColor, formatTimestamp } from '@/types';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
 
-const CONTRACT_TABS = ['Tümü', 'Aktif', 'Onay Bekleyen', 'Tamamlananlar'];
+const CONTRACT_TABS = ['Tümü', 'Yürürlükte', 'Onay Bekleyen', 'Sonuçlanan'];
 
 export default function OperationsContractsScreen() {
   const { address } = useWalletStore();
@@ -37,6 +38,12 @@ export default function OperationsContractsScreen() {
   const [activeSection, setActiveSection] = useState<'contracts' | 'disputes'>('contracts');
   const [search, setSearch] = useState('');
   const [contractSubTab, setContractSubTab] = useState('Tümü');
+  const { colors, spacing, radius, fonts } = useTheme();
+
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
 
   const myContracts = useMemo(() => {
     if (!address) return [];
@@ -55,11 +62,11 @@ export default function OperationsContractsScreen() {
 
   const filteredContracts = useMemo(() => {
     switch (contractSubTab) {
-      case 'Aktif':
+      case 'Yürürlükte':
         return searchedContracts.filter((c) => c.status === 1);
       case 'Onay Bekleyen':
         return searchedContracts.filter((c) => c.status === 0);
-      case 'Tamamlananlar':
+      case 'Sonuçlanan':
         return searchedContracts.filter((c) => c.status === 2);
       default:
         return searchedContracts;
@@ -83,38 +90,40 @@ export default function OperationsContractsScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.headerSubtitle}>OPERASYON YÖNETİMİ</Text>
-            <Text style={styles.title}>İşlerim</Text>
+          <View style={{ flex: 1, marginRight: 12 }}>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>SÖZLEŞMELER & TAAHHÜTLER</Text>
+            <Text style={styles.title} numberOfLines={1}>Sözleşmeler</Text>
           </View>
           <Button
             onPress={() => router.push('/contracts/new' as any)}
             size="sm"
             style={styles.newBtn as any}
           >
-            <Plus size={16} color={COLORS.background} />
+            <Plus size={16} color={colors.primaryForeground} />
             <Text style={styles.newBtnText}>Yeni Sözleşme</Text>
           </Button>
         </View>
 
-        {/* ── ÜST KATEGORİ SEKMELERİ (SÖZLEŞMELER | SORUNLAR) ── */}
+        {/* ── ÜST KATEGORİ SEKMELERİ (MUTABAKATLAR | UYUŞMAZLIKLAR) ── */}
         <View style={styles.mainTabsContainer}>
           <TouchableOpacity
             style={[styles.mainTabBtn, activeSection === 'contracts' && styles.mainTabActive]}
             onPress={() => setActiveSection('contracts')}
+            activeOpacity={0.7}
           >
             <Text style={[styles.mainTabLabel, activeSection === 'contracts' && styles.mainTabLabelActive]}>
-              Sözleşmeler ({myContracts.length})
+              Aktif Anlaşmalar ({myContracts.length})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.mainTabBtn, activeSection === 'disputes' && styles.mainTabActive]}
             onPress={() => setActiveSection('disputes')}
+            activeOpacity={0.7}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={[styles.mainTabLabel, activeSection === 'disputes' && styles.mainTabLabelActive]}>
-                Sorunlar ({myDisputes.length})
+                Uyuşmazlıklar ({myDisputes.length})
               </Text>
               {hasDisputes && <View style={styles.disputeDot} />}
             </View>
@@ -122,20 +131,40 @@ export default function OperationsContractsScreen() {
         </View>
 
         <View style={styles.section}>
-          {/* ── BÖLÜM 1: SÖZLEŞMELERİM ── */}
+          {/* ── BÖLÜM 1: MUTABAKATLARIM ── */}
           {activeSection === 'contracts' && (
             <View style={{ gap: 20 }}>
               {/* Filter Bar */}
               <View style={styles.filterBar}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.tabsScroll}
+                  contentContainerStyle={styles.tabsScrollContent}
+                >
                   <View style={styles.tabsBox}>
-                    {CONTRACT_TABS.map((tab) => {
+                    {CONTRACT_TABS.map((tab, idx) => {
                       const isActive = contractSubTab === tab;
+                      const isFirst = idx === 0;
+                      const isLast = idx === CONTRACT_TABS.length - 1;
                       return (
                         <TouchableOpacity
                           key={tab}
-                          style={[styles.tabBtn, isActive && styles.tabBtnActive]}
+                          style={[
+                            styles.tabBtn,
+                            isActive && styles.tabBtnActive,
+                            isFirst && {
+                              borderTopLeftRadius: radius.md - 1,
+                              borderBottomLeftRadius: radius.md - 1,
+                            },
+                            isLast && {
+                              borderTopRightRadius: radius.md - 1,
+                              borderBottomRightRadius: radius.md - 1,
+                              borderRightWidth: 0,
+                            },
+                          ]}
                           onPress={() => setContractSubTab(tab)}
+                          activeOpacity={0.7}
                         >
                           <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
                             {tab}
@@ -147,10 +176,10 @@ export default function OperationsContractsScreen() {
                 </ScrollView>
 
                 <View style={styles.searchBox}>
-                  <Search size={14} color={COLORS.mutedForeground} style={styles.searchIcon} />
+                  <Search size={14} color={colors.mutedForeground} style={styles.searchIcon} />
                   <TextInput
-                    placeholder="ID veya Başlık ile ara..."
-                    placeholderTextColor={COLORS.mutedForeground}
+                    placeholder="Başlık veya Protokol ID ile ara..."
+                    placeholderTextColor={colors.mutedForeground}
                     value={search}
                     onChangeText={setSearch}
                     style={styles.searchInput}
@@ -161,8 +190,8 @@ export default function OperationsContractsScreen() {
               {/* Table */}
               {loading ? (
                 <View style={styles.emptyContainer}>
-                  <ActivityIndicator color={COLORS.primary} size="large" />
-                  <Text style={styles.loadingSub}>VERİLER YÜKLENİYOR</Text>
+                  <ActivityIndicator color={colors.primary} size="large" />
+                  <Text style={styles.loadingSub}>VERİLER SENKRONİZE EDİLİYOR</Text>
                 </View>
               ) : filteredContracts.length > 0 ? (
                 <View style={styles.tableCard}>
@@ -171,6 +200,7 @@ export default function OperationsContractsScreen() {
                       key={c.id}
                       style={styles.tableRow}
                       onPress={() => router.push(`/contracts/${c.id}` as any)}
+                      activeOpacity={0.7}
                     >
                       <View style={styles.rowLeft}>
                         <Text style={styles.rowTitle} numberOfLines={1}>
@@ -180,18 +210,27 @@ export default function OperationsContractsScreen() {
                           <Text style={styles.rowId}>{c.id.slice(0, 18)}...</Text>
                           <Text style={styles.rowDot}>·</Text>
                           <Text style={styles.rowRole}>
-                            {c.client === address ? 'Benim İlanım' : `Müşteri: ${c.client.slice(0, 6)}...`}
+                            {c.client === address ? 'İş Veren' : `Müşteri: ${c.client.slice(0, 6)}...`}
                           </Text>
                         </View>
                       </View>
                       <View style={styles.rowRight}>
                         <Text style={styles.rowAmount}>{mistToSui(c.total_budget)} SUI</Text>
-                        <View style={[styles.badge, { borderColor: getStatusColor(c.status).border }]}>
+                        <View
+                          style={[
+                            styles.badge,
+                            {
+                              borderColor: getStatusColor(c.status).border,
+                              backgroundColor: getStatusColor(c.status).bg,
+                              borderRadius: radius.xs,
+                            },
+                          ]}
+                        >
                           <Text style={[styles.badgeText, { color: getStatusColor(c.status).text }]}>
                             {getStatusLabel(c.status)}
                           </Text>
                         </View>
-                        <ArrowRight size={14} color={COLORS.mutedForeground} />
+                        <ArrowRight size={14} color={colors.mutedForeground} />
                       </View>
                     </TouchableOpacity>
                   ))}
@@ -213,13 +252,13 @@ export default function OperationsContractsScreen() {
             <View style={{ gap: 20 }}>
               {loading ? (
                 <View style={styles.emptyContainer}>
-                  <ActivityIndicator color={COLORS.destructive} size="large" />
+                  <ActivityIndicator color={colors.destructive} size="large" />
                   <Text style={styles.loadingSub}>KAYITLAR İNCELENİYOR</Text>
                 </View>
               ) : !hasDisputes ? (
                 <View style={styles.allGoodBox}>
                   <View style={styles.checkIconBox}>
-                    <CheckCircle2 size={32} color={COLORS.emerald} />
+                    <CheckCircle2 size={32} color={colors.emerald} />
                   </View>
                   <Text style={styles.allGoodTitle}>Sistem Kusursuz Çalışıyor!</Text>
                   <Text style={styles.allGoodDesc}>
@@ -236,10 +275,11 @@ export default function OperationsContractsScreen() {
                         key={contract.id}
                         style={styles.disputeRow}
                         onPress={() => router.push(`/contracts/${contract.id}` as any)}
+                        activeOpacity={0.7}
                       >
                         <View style={styles.disputeLeft}>
                           <View style={styles.iconBox}>
-                            <AlertTriangle size={24} color={COLORS.destructive} />
+                            <AlertTriangle size={24} color={colors.destructive} />
                           </View>
                           <View style={styles.disputeInfo}>
                             <View style={styles.rowTop}>
@@ -247,13 +287,13 @@ export default function OperationsContractsScreen() {
                                 {contract.title}
                               </Text>
                               <View style={styles.badgeDispute}>
-                                <Text style={styles.badgeDisputeText}>İNCELEMEDE</Text>
+                                <Text style={styles.badgeDisputeText}>HAKEM İNCELEMESİNDE</Text>
                               </View>
                             </View>
                             <View style={styles.rowMeta}>
                               <Text style={styles.metaText}>ID: {contract.id.slice(0, 10)}...</Text>
                               <Text style={styles.metaDot}>·</Text>
-                              <Clock size={10} color={COLORS.mutedForeground} />
+                              <Clock size={10} color={colors.mutedForeground} />
                               <Text style={styles.metaText}>
                                 {formatTimestamp(latestDispute?.timestamp || contract.created_at)}
                               </Text>
@@ -266,8 +306,8 @@ export default function OperationsContractsScreen() {
                           </View>
                         </View>
                         <View style={styles.disputeRight}>
-                          <Text style={styles.detailText}>Detaylar</Text>
-                          <ChevronRight size={14} color={COLORS.mutedForeground} />
+                          <Text style={styles.detailText}>İncele</Text>
+                          <ChevronRight size={14} color={colors.mutedForeground} />
                         </View>
                       </TouchableOpacity>
                     );
@@ -282,134 +322,205 @@ export default function OperationsContractsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING['2xl'],
-    paddingTop: 56,
-    paddingBottom: SPACING['2xl'],
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  headerSubtitle: {
-    fontFamily: FONTS.mono,
-    fontSize: 9,
-    color: COLORS.mutedForeground,
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
-  title: {
-    fontFamily: FONTS.sans,
-    fontSize: 36,
-    fontWeight: '900',
-    color: COLORS.foreground,
-    letterSpacing: -1,
-  },
-  newBtn: {
-    backgroundColor: COLORS.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    height: 40,
-    borderRadius: 0,
-  },
-  newBtnText: {
-    fontFamily: FONTS.sans,
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.background,
-  },
-  mainTabsContainer: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    paddingHorizontal: SPACING['2xl'],
-  },
-  mainTabBtn: {
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-    marginRight: 16,
-  },
-  mainTabActive: { borderBottomColor: COLORS.primary },
-  mainTabLabel: { fontFamily: FONTS.sans, fontSize: 15, color: COLORS.mutedForeground, fontWeight: '500' },
-  mainTabLabelActive: { color: COLORS.primary, fontWeight: '700' },
-  disputeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.destructive },
-  section: { padding: SPACING['2xl'] },
-  filterBar: { gap: 16 },
-  tabsScroll: { flexGrow: 0 },
-  tabsBox: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
-  },
-  tabBtn: { paddingVertical: 10, paddingHorizontal: 16, borderRightWidth: 1, borderRightColor: COLORS.border },
-  tabBtnActive: { backgroundColor: COLORS.primary },
-  tabText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.mutedForeground },
-  tabTextActive: { color: COLORS.background, fontWeight: '700' },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
-    height: 40,
-    paddingHorizontal: 12,
-  },
-  searchIcon: { marginRight: 8 },
-  searchInput: { flex: 1, fontFamily: FONTS.mono, fontSize: 12, color: COLORS.foreground },
-  emptyContainer: { paddingVertical: 80, alignItems: 'center', gap: 12 },
-  loadingSub: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, letterSpacing: 2 },
-  tableCard: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card },
-  tableRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  rowLeft: { flex: 1, marginRight: 16 },
-  rowTitle: { fontFamily: FONTS.sans, fontSize: 15, fontWeight: '700', color: COLORS.foreground, marginBottom: 6 },
-  rowSub: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rowId: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground },
-  rowDot: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground },
-  rowRole: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground },
-  rowRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowAmount: { fontFamily: FONTS.mono, fontSize: 13, fontWeight: '700', color: COLORS.primary },
-  badge: { borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { fontFamily: FONTS.mono, fontSize: 9, fontWeight: '700' },
-  emptyBox: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, paddingVertical: 80, alignItems: 'center' },
-  emptyIcon: { fontFamily: FONTS.sans, fontSize: 48, fontWeight: '900', color: COLORS.border, marginBottom: 12 },
-  emptyText: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.mutedForeground, marginBottom: 20 },
-  allGoodBox: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, paddingVertical: 80, alignItems: 'center', paddingHorizontal: 20 },
-  checkIconBox: { width: 64, height: 64, backgroundColor: 'rgba(16,185,129,0.1)', borderWidth: 1, borderColor: 'rgba(16,185,129,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  allGoodTitle: { fontFamily: FONTS.sans, fontSize: 24, fontWeight: '700', color: COLORS.foreground, marginBottom: 8 },
-  allGoodDesc: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.mutedForeground, textAlign: 'center' },
-  disputesCard: { borderWidth: 1, borderColor: 'rgba(239,68,68,0.3)', backgroundColor: COLORS.card },
-  disputeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: SPACING.xl, borderBottomWidth: 1, borderBottomColor: 'rgba(239,68,68,0.2)' },
-  disputeLeft: { flexDirection: 'row', alignItems: 'flex-start', flex: 1, gap: 16 },
-  iconBox: { width: 48, height: 48, backgroundColor: 'rgba(239,68,68,0.1)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)', alignItems: 'center', justifyContent: 'center' },
-  disputeInfo: { flex: 1 },
-  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
-  disputeTitle: { fontFamily: FONTS.sans, fontSize: 16, fontWeight: '700', color: COLORS.foreground, flex: 1 },
-  badgeDispute: { backgroundColor: 'rgba(239,68,68,0.1)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)', paddingHorizontal: 8, paddingVertical: 3 },
-  badgeDisputeText: { fontFamily: FONTS.mono, fontSize: 9, color: COLORS.destructive, fontWeight: '700' },
-  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground },
-  metaDot: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground },
-  reasonBox: { marginTop: 12, padding: 12, backgroundColor: 'rgba(239,68,68,0.05)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)', borderLeftWidth: 3, borderLeftColor: COLORS.destructive },
-  reasonText: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.foreground, lineHeight: 16 },
-  disputeRight: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 16 },
-  detailText: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.mutedForeground, fontWeight: '700' },
-});
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    scroll: { flex: 1 },
+    scrollContent: { paddingBottom: 40 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing['2xl'],
+      paddingTop: 56,
+      paddingBottom: spacing['2xl'],
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    headerSubtitle: {
+      fontFamily: fonts.mono,
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 2,
+      textTransform: 'uppercase',
+      marginBottom: 8,
+    },
+    title: {
+      fontFamily: fonts.sans,
+      fontSize: 36,
+      fontWeight: '900',
+      color: colors.foreground,
+      letterSpacing: -1,
+    },
+    newBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 12,
+      height: 40,
+      borderRadius: radius.md,
+      flexShrink: 1,
+    },
+    newBtnText: {
+      fontFamily: fonts.sans,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    mainTabsContainer: {
+      flexDirection: 'row',
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      paddingHorizontal: spacing['2xl'],
+    },
+    mainTabBtn: {
+      paddingVertical: 16,
+      paddingHorizontal: 20,
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
+      marginRight: 16,
+    },
+    mainTabActive: { borderBottomColor: colors.primary },
+    mainTabLabel: { fontFamily: fonts.sans, fontSize: 15, color: colors.mutedForeground, fontWeight: '500' },
+    mainTabLabelActive: { color: colors.primary, fontWeight: '700' },
+    disputeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.destructive },
+    section: { padding: spacing['2xl'] },
+    filterBar: { gap: 16 },
+    tabsScroll: {
+      flexGrow: 0,
+      marginHorizontal: -spacing['2xl'],
+    },
+    tabsScrollContent: {
+      paddingHorizontal: spacing['2xl'],
+    },
+    tabsBox: {
+      flexDirection: 'row',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      borderRadius: radius.md,
+      overflow: 'hidden',
+    },
+    tabBtn: { paddingVertical: 10, paddingHorizontal: 16, borderRightWidth: 1, borderRightColor: colors.border },
+    tabBtnActive: { backgroundColor: colors.primary },
+    tabText: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground },
+    tabTextActive: { color: colors.primaryForeground, fontWeight: '700' },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      height: 40,
+      paddingHorizontal: 12,
+      borderRadius: radius.md,
+    },
+    searchIcon: { marginRight: 8 },
+    searchInput: { flex: 1, fontFamily: fonts.mono, fontSize: 12, color: colors.foreground },
+    emptyContainer: { paddingVertical: 80, alignItems: 'center', gap: 12 },
+    loadingSub: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, letterSpacing: 2 },
+    tableCard: { 
+      borderWidth: 1, 
+      borderColor: colors.border, 
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    tableRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    rowLeft: { flex: 1, marginRight: 16 },
+    rowTitle: { fontFamily: fonts.sans, fontSize: 15, fontWeight: '700', color: colors.foreground, marginBottom: 6 },
+    rowSub: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    rowId: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground },
+    rowDot: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground },
+    rowRole: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground },
+    rowRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    rowAmount: { fontFamily: fonts.mono, fontSize: 13, fontWeight: '700', color: colors.primary },
+    badge: { borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4 },
+    badgeText: { fontFamily: fonts.mono, fontSize: 9, fontWeight: '700' },
+    emptyBox: { 
+      borderWidth: 1, 
+      borderColor: colors.border, 
+      backgroundColor: colors.card, 
+      paddingVertical: 80, 
+      alignItems: 'center',
+      borderRadius: radius.lg,
+    },
+    emptyIcon: { fontFamily: fonts.sans, fontSize: 48, fontWeight: '900', color: colors.border, marginBottom: 12 },
+    emptyText: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginBottom: 20, textAlign: 'center', paddingHorizontal: 20 },
+    allGoodBox: { 
+      borderWidth: 1, 
+      borderColor: colors.border, 
+      backgroundColor: colors.card, 
+      paddingVertical: 80, 
+      alignItems: 'center', 
+      paddingHorizontal: 20,
+      borderRadius: radius.lg,
+    },
+    checkIconBox: { 
+      width: 64, 
+      height: 64, 
+      backgroundColor: colors.emeraldBg, 
+      borderWidth: 1, 
+      borderColor: colors.emeraldBorder, 
+      alignItems: 'center', 
+      justifyContent: 'center', 
+      marginBottom: 24,
+      borderRadius: radius.full,
+    },
+    allGoodTitle: { fontFamily: fonts.sans, fontSize: 24, fontWeight: '700', color: colors.foreground, marginBottom: 8 },
+    allGoodDesc: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, textAlign: 'center', lineHeight: 18 },
+    disputesCard: { 
+      borderWidth: 1, 
+      borderColor: colors.border, 
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    disputeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing.xl, borderBottomWidth: 1, borderBottomColor: colors.border },
+    disputeLeft: { flexDirection: 'row', alignItems: 'flex-start', flex: 1, gap: 16 },
+    iconBox: { 
+      width: 48, 
+      height: 48, 
+      backgroundColor: 'rgba(239,68,68,0.06)', 
+      borderWidth: 1, 
+      borderColor: 'rgba(239,68,68,0.12)', 
+      alignItems: 'center', 
+      justifyContent: 'center',
+      borderRadius: radius.md,
+    },
+    disputeInfo: { flex: 1 },
+    rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+    disputeTitle: { fontFamily: fonts.sans, fontSize: 16, fontWeight: '700', color: colors.foreground, flex: 1 },
+    badgeDispute: { 
+      backgroundColor: 'rgba(239,68,68,0.06)', 
+      borderWidth: 1, 
+      borderColor: 'rgba(239,68,68,0.12)', 
+      paddingHorizontal: 8, 
+      paddingVertical: 3,
+      borderRadius: radius.xs,
+    },
+    badgeDisputeText: { fontFamily: fonts.mono, fontSize: 9, color: colors.destructive, fontWeight: '700' },
+    rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    metaText: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground },
+    metaDot: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground },
+    reasonBox: { 
+      marginTop: 12, 
+      padding: 12, 
+      backgroundColor: 'rgba(239,68,68,0.03)', 
+      borderWidth: 1, 
+      borderColor: 'rgba(239,68,68,0.1)', 
+      borderLeftWidth: 3, 
+      borderLeftColor: colors.destructive,
+      borderRadius: radius.xs,
+    },
+    reasonText: { fontFamily: fonts.mono, fontSize: 11, color: colors.foreground, lineHeight: 16 },
+    disputeRight: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 16 },
+    detailText: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, fontWeight: '700' },
+  });

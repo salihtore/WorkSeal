@@ -3,7 +3,7 @@
  * app/contracts/dispute/[id].tsx
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -33,10 +33,16 @@ import {
   MessageSquare,
   Lock,
 } from 'lucide-react-native';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { mistToSui, formatAddress, Message } from '@/types';
 
 export default function DisputeRoomScreen() {
+  const { colors, spacing, radius, fonts } = useTheme();
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const { address } = useWalletStore();
   const { contracts, loading, fetchAllContracts } = useContracts(address);
@@ -50,7 +56,7 @@ export default function DisputeRoomScreen() {
     return (
       <View style={styles.center}>
         <AppBackground />
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>Hakem Odası Hazırlanıyor...</Text>
       </View>
     );
@@ -60,7 +66,7 @@ export default function DisputeRoomScreen() {
     return (
       <View style={styles.center}>
         <AppBackground />
-        <AlertOctagon size={48} color={COLORS.destructive} />
+        <AlertOctagon size={48} color={colors.destructive} />
         <Text style={styles.errorTitle}>Anlaşmazlık Bulunamadı</Text>
         <TouchableOpacity style={styles.backBtnBox} onPress={() => router.back()}>
           <Text style={styles.backBtnText}>Geri Dön</Text>
@@ -144,7 +150,7 @@ export default function DisputeRoomScreen() {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} disabled={isPending}>
-            <ChevronLeft size={20} color={COLORS.foreground} />
+            <ChevronLeft size={20} color={colors.foreground} />
             <Text style={styles.backText}>Sözleşme Detayı</Text>
           </TouchableOpacity>
           <View style={styles.badge}>
@@ -160,7 +166,7 @@ export default function DisputeRoomScreen() {
                 <Text style={styles.summaryLabel}>KİLİTLİ ESCROW VARLIĞI</Text>
                 <Text style={styles.summaryAmount}>{mistToSui(contract.total_budget)} SUI</Text>
               </View>
-              <Gavel size={32} color={COLORS.primary} />
+              <Gavel size={32} color={colors.primary} />
             </View>
 
             <View style={styles.reasonBox}>
@@ -188,7 +194,7 @@ export default function DisputeRoomScreen() {
             <View style={[styles.partyPill, styles.partyPillArb]}>
               <View style={styles.arbHeader}>
                 <Text style={styles.partyRoleArb}>BAĞIMSIZ HAKEM</Text>
-                <Award size={16} color={COLORS.primary} />
+                <Award size={16} color={colors.primary} />
               </View>
               <Text style={styles.partyAddrArb}>
                 {contract.arbitrator ? 'Sistem Hakemi (Anonim)' : 'Atanmadı'}
@@ -209,7 +215,7 @@ export default function DisputeRoomScreen() {
                   onPress={() => handleResolve('client')}
                   disabled={isPending}
                 >
-                  <CheckCircle2 size={18} color={COLORS.foreground} />
+                  <CheckCircle2 size={18} color={colors.foreground} />
                   <Text style={styles.btnActionText}>MÜŞTERİYİ HAKLI BUL (İADE)</Text>
                 </TouchableOpacity>
 
@@ -218,14 +224,14 @@ export default function DisputeRoomScreen() {
                   onPress={() => handleResolve('freelancer')}
                   disabled={isPending}
                 >
-                  <CheckCircle2 size={18} color={COLORS.foreground} />
+                  <CheckCircle2 size={18} color={colors.foreground} />
                   <Text style={styles.btnActionText}>UZMANI HAKLI BUL (ÖDE)</Text>
                 </TouchableOpacity>
               </View>
             </View>
           ) : (
             <View style={styles.waitingNotice}>
-              <AlertOctagon size={18} color={COLORS.primary} />
+              <AlertOctagon size={18} color={colors.primary} />
               <Text style={styles.waitingNoticeText}>
                 Hakem incelemesi devam ediyor. Lütfen argümanlarınızı ve kanıtlarınızı iletişim merkezinde paylaşın.
               </Text>
@@ -235,7 +241,7 @@ export default function DisputeRoomScreen() {
           {/* 3-SEKMELİ (TABBED) İLETİŞİM MERKEZİ */}
           <View style={styles.chatSection}>
             <View style={styles.chatHeader}>
-              <MessageSquare size={16} color={COLORS.mutedForeground} />
+              <MessageSquare size={16} color={colors.mutedForeground} />
               <Text style={styles.chatHeaderTitle}>İLETİŞİM MERKEZİ</Text>
             </View>
 
@@ -279,20 +285,20 @@ export default function DisputeRoomScreen() {
 
                   let bubbleStyle = styles.bubbleDefault;
                   let senderName = formatAddress(msg.sender);
-                  let senderColor = COLORS.primary;
+                  let senderColor = colors.primary;
 
                   if (isArbMsg) {
                     bubbleStyle = styles.bubbleArb;
                     senderName = 'Hakem Heyeti';
-                    senderColor = COLORS.primary;
+                    senderColor = colors.primary;
                   } else if (isClientMsg) {
                     bubbleStyle = styles.bubbleClient;
                     senderName = isMe ? 'Sen (Müşteri)' : 'Müşteri';
-                    senderColor = COLORS.foreground;
+                    senderColor = colors.foreground;
                   } else if (isFreelancerMsg) {
                     bubbleStyle = styles.bubbleFreelancer;
                     senderName = isMe ? 'Sen (Uzman)' : 'Uzman';
-                    senderColor = COLORS.foreground;
+                    senderColor = colors.foreground;
                   } else if (isMe) {
                     senderName = 'Sen';
                   }
@@ -324,7 +330,7 @@ export default function DisputeRoomScreen() {
                   placeholder={
                     activeTab === 'general' ? 'Genel odaya mesaj yazın...' : 'Özel odaya gizli mesaj yazın...'
                   }
-                  placeholderTextColor={COLORS.mutedForeground}
+                  placeholderTextColor={colors.mutedForeground}
                   editable={!isPending}
                 />
                 <TouchableOpacity
@@ -332,12 +338,12 @@ export default function DisputeRoomScreen() {
                   onPress={handleSendMsg}
                   disabled={!msgContent.trim() || isPending}
                 >
-                  {isPending ? <ActivityIndicator color={COLORS.background} size="small" /> : <Send size={18} color={COLORS.background} />}
+                  {isPending ? <ActivityIndicator color={colors.background} size="small" /> : <Send size={18} color={colors.background} />}
                 </TouchableOpacity>
               </View>
             ) : (
               <View style={styles.lockBox}>
-                <Lock size={16} color={COLORS.mutedForeground} />
+                <Lock size={16} color={colors.mutedForeground} />
                 <Text style={styles.lockText}>{disabledReason}</Text>
               </View>
             )}
@@ -348,13 +354,15 @@ export default function DisputeRoomScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 },
-  loadingText: { fontFamily: FONTS.sans, fontSize: 16, fontWeight: '600', color: COLORS.foreground },
-  errorTitle: { fontFamily: FONTS.sans, fontSize: 24, fontWeight: '900', color: COLORS.destructive },
-  backBtnBox: { paddingHorizontal: 24, paddingVertical: 12, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  backBtnText: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '700', color: COLORS.foreground },
+  loadingText: { fontFamily: fonts.sans, fontSize: 16, fontWeight: '600', color: colors.foreground },
+  errorTitle: { fontFamily: fonts.sans, fontSize: 24, fontWeight: '900', color: colors.destructive },
+  backBtnBox: {
+      borderRadius: radius.md, paddingHorizontal: 24, paddingVertical: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  backBtnText: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '700', color: colors.foreground },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -362,66 +370,69 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: colors.border,
   },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  backText: { fontFamily: FONTS.sans, fontSize: 15, fontWeight: '700', color: COLORS.foreground },
-  badge: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 12, paddingVertical: 6 },
-  badgeText: { fontFamily: FONTS.mono, fontSize: 11, fontWeight: '900', color: COLORS.primary },
+  backText: { fontFamily: fonts.sans, fontSize: 15, fontWeight: '700', color: colors.foreground },
+  badge: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
+  badgeText: { fontFamily: fonts.mono, fontSize: 11, fontWeight: '900', color: colors.primary },
   scroll: { flex: 1 },
   scrollContent: { padding: 20, gap: 24, paddingBottom: 60 },
-  summaryCard: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, padding: 20, gap: 16 },
+  summaryCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 20, gap: 16 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   summaryLeft: { gap: 4 },
-  summaryLabel: { fontFamily: FONTS.mono, fontSize: 11, fontWeight: '700', color: COLORS.mutedForeground, letterSpacing: 1 },
-  summaryAmount: { fontFamily: FONTS.mono, fontSize: 28, fontWeight: '900', color: COLORS.primary },
-  reasonBox: { backgroundColor: 'rgba(255,255,255,0.02)', borderWidth: 1, borderColor: COLORS.border, padding: 14, gap: 6 },
-  reasonLabel: { fontFamily: FONTS.mono, fontSize: 10, fontWeight: '900', color: COLORS.mutedForeground },
-  reasonText: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.foreground, lineHeight: 20 },
+  summaryLabel: { fontFamily: fonts.mono, fontSize: 11, fontWeight: '700', color: colors.mutedForeground, letterSpacing: 1 },
+  summaryAmount: { fontFamily: fonts.mono, fontSize: 28, fontWeight: '900', color: colors.primary },
+  reasonBox: { backgroundColor: 'rgba(255,255,255,0.02)', borderWidth: 1, borderColor: colors.border, padding: 14, gap: 6 },
+  reasonLabel: { fontFamily: fonts.mono, fontSize: 10, fontWeight: '900', color: colors.mutedForeground },
+  reasonText: { fontFamily: fonts.sans, fontSize: 14, color: colors.foreground, lineHeight: 20 },
   partiesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  partyPill: { flex: 1, minWidth: '45%', backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, padding: 16, gap: 6 },
-  partyPillArb: { width: '100%', borderColor: COLORS.primary, backgroundColor: 'rgba(79,195,247,0.03)' },
-  partyRole: { fontFamily: FONTS.mono, fontSize: 11, fontWeight: '800', color: COLORS.mutedForeground },
-  partyRoleArb: { fontFamily: FONTS.mono, fontSize: 11, fontWeight: '900', color: COLORS.primary },
-  partyAddr: { fontFamily: FONTS.mono, fontSize: 13, fontWeight: '700', color: COLORS.foreground },
-  partyAddrArb: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '700', color: COLORS.primary },
+  partyPill: { flex: 1, minWidth: '45%', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 6 },
+  partyPillArb: { width: '100%', borderColor: colors.primary, backgroundColor: 'rgba(79,195,247,0.03)' },
+  partyRole: { fontFamily: fonts.mono, fontSize: 11, fontWeight: '800', color: colors.mutedForeground },
+  partyRoleArb: { fontFamily: fonts.mono, fontSize: 11, fontWeight: '900', color: colors.primary },
+  partyAddr: { fontFamily: fonts.mono, fontSize: 13, fontWeight: '700', color: colors.foreground },
+  partyAddrArb: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '700', color: colors.primary },
   arbHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  meTag: { alignSelf: 'flex-start', fontFamily: FONTS.mono, fontSize: 10, fontWeight: '900', backgroundColor: COLORS.primary, color: COLORS.background, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
-  meTagArb: { alignSelf: 'flex-start', fontFamily: FONTS.mono, fontSize: 10, fontWeight: '900', backgroundColor: COLORS.primary, color: COLORS.background, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
-  arbitrationPanel: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, padding: 20, gap: 16 },
-  panelTitle: { fontFamily: FONTS.sans, fontSize: 18, fontWeight: '900', color: COLORS.foreground },
-  panelDesc: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.mutedForeground, lineHeight: 20 },
+  meTag: { alignSelf: 'flex-start', fontFamily: fonts.mono, fontSize: 10, fontWeight: '900', backgroundColor: colors.primary, color: colors.background, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
+  meTagArb: { alignSelf: 'flex-start', fontFamily: fonts.mono, fontSize: 10, fontWeight: '900', backgroundColor: colors.primary, color: colors.background, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
+  arbitrationPanel: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 20, gap: 16 },
+  panelTitle: { fontFamily: fonts.sans, fontSize: 18, fontWeight: '900', color: colors.foreground },
+  panelDesc: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, lineHeight: 20 },
   actionGrid: { gap: 12 },
-  btnAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 48, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  btnActionText: { fontFamily: FONTS.mono, fontSize: 13, fontWeight: '900', color: COLORS.foreground },
+  btnAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  btnActionText: { fontFamily: fonts.mono, fontSize: 13, fontWeight: '900', color: colors.foreground },
   btnDisabled: { opacity: 0.5 },
-  waitingNotice: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, padding: 16 },
-  waitingNoticeText: { flex: 1, fontFamily: FONTS.sans, fontSize: 13, color: COLORS.mutedForeground, lineHeight: 18 },
+  waitingNotice: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 16 },
+  waitingNoticeText: { flex: 1, fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, lineHeight: 18 },
   chatSection: { gap: 12, marginTop: 10 },
   chatHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  chatHeaderTitle: { fontFamily: FONTS.mono, fontSize: 12, fontWeight: '700', color: COLORS.mutedForeground, letterSpacing: 1 },
-  tabContainer: { flexDirection: 'row', backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  tabBtn: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tabBtnActive: { backgroundColor: COLORS.primary },
-  tabBtnText: { fontFamily: FONTS.mono, fontSize: 11, fontWeight: '700', color: COLORS.mutedForeground },
-  tabBtnTextActive: { color: COLORS.background, fontWeight: '900' },
-  chatBox: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, padding: 16, minHeight: 250, gap: 14 },
-  emptyChatText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.mutedForeground, textAlign: 'center', marginTop: 50 },
+  chatHeaderTitle: { fontFamily: fonts.mono, fontSize: 12, fontWeight: '700', color: colors.mutedForeground, letterSpacing: 1 },
+  tabContainer: { flexDirection: 'row', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  tabBtn: {
+      borderRadius: radius.md, flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
+  tabBtnActive: { backgroundColor: colors.primary },
+  tabBtnText: { fontFamily: fonts.mono, fontSize: 11, fontWeight: '700', color: colors.mutedForeground },
+  tabBtnTextActive: { color: colors.background, fontWeight: '900' },
+  chatBox: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, padding: 16, minHeight: 250, gap: 14 },
+  emptyChatText: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, textAlign: 'center', marginTop: 50 },
   msgContainer: { width: '100%', marginVertical: 2 },
   msgAlignLeft: { alignItems: 'flex-start' },
   msgAlignRight: { alignItems: 'flex-end' },
   msgAlignCenter: { alignItems: 'center' },
   bubbleBase: { borderWidth: 1, padding: 14, maxWidth: '85%', minWidth: '60%', gap: 6 },
-  bubbleDefault: { backgroundColor: COLORS.background, borderColor: COLORS.border },
-  bubbleClient: { backgroundColor: 'rgba(255,255,255,0.03)', borderColor: COLORS.border },
-  bubbleFreelancer: { backgroundColor: 'rgba(255,255,255,0.03)', borderColor: COLORS.border },
-  bubbleArb: { backgroundColor: 'rgba(79,195,247,0.05)', borderColor: COLORS.primary, borderWidth: 1, width: '95%' },
-  bubbleSender: { fontFamily: FONTS.mono, fontSize: 11, fontWeight: '900' },
-  bubbleText: { fontFamily: FONTS.sans, fontSize: 14, color: COLORS.foreground, lineHeight: 20 },
-  bubbleTime: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, alignSelf: 'flex-end' },
+  bubbleDefault: { backgroundColor: colors.background, borderColor: colors.border },
+  bubbleClient: { backgroundColor: 'rgba(255,255,255,0.03)', borderColor: colors.border },
+  bubbleFreelancer: { backgroundColor: 'rgba(255,255,255,0.03)', borderColor: colors.border },
+  bubbleArb: { backgroundColor: 'rgba(79,195,247,0.05)', borderColor: colors.primary, borderWidth: 1, width: '95%' },
+  bubbleSender: { fontFamily: fonts.mono, fontSize: 11, fontWeight: '900' },
+  bubbleText: { fontFamily: fonts.sans, fontSize: 14, color: colors.foreground, lineHeight: 20 },
+  bubbleTime: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, alignSelf: 'flex-end' },
   inputRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  input: { flex: 1, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, height: 50, paddingHorizontal: 16, fontFamily: FONTS.sans, fontSize: 14, color: COLORS.foreground },
-  sendBtn: { width: 50, height: 50, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  lockBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  lockText: { fontFamily: FONTS.sans, fontSize: 13, color: COLORS.mutedForeground, fontStyle: 'italic' },
+  input: {
+      borderRadius: radius.md, flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, height: 50, paddingHorizontal: 16, fontFamily: fonts.sans, fontSize: 14, color: colors.foreground },
+  sendBtn: {
+      borderRadius: radius.md, width: 50, height: 50, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  lockBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  lockText: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, fontStyle: 'italic' },
 });

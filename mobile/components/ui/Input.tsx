@@ -7,7 +7,7 @@ import {
   TextInputProps,
   ViewStyle,
 } from 'react-native';
-import { COLORS, FONTS, RADIUS, SPACING } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -17,21 +17,40 @@ interface InputProps extends TextInputProps {
 }
 
 export default function Input({ label, error, containerStyle, mono, style, ...props }: InputProps) {
+  const { colors, spacing, radius, fonts } = useTheme();
+
   return (
-    <View style={[styles.container, containerStyle]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+    <View style={[styles.container, { gap: spacing.xs }, containerStyle]}>
+      {label && (
+        <Text style={[styles.label, { fontFamily: fonts.mono, color: colors.mutedForeground }]}>
+          {label}
+        </Text>
+      )}
       <TextInput
         style={[
           styles.input,
-          mono && styles.inputMono,
-          error && styles.inputError,
+          {
+            backgroundColor: colors.input,
+            borderColor: colors.border,
+            borderRadius: radius.md,
+            color: colors.foreground,
+            fontFamily: fonts.sans,
+            paddingHorizontal: spacing.base,
+            paddingVertical: spacing.sm,
+          },
+          mono && { fontFamily: fonts.mono, fontSize: 12 },
+          error && { borderColor: colors.destructive },
           style as any,
         ]}
-        placeholderTextColor={COLORS.mutedForeground}
-        selectionColor={COLORS.primary}
+        placeholderTextColor={colors.mutedForeground}
+        selectionColor={colors.primary}
         {...props}
       />
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && (
+        <Text style={[styles.error, { fontFamily: fonts.mono, color: colors.destructive }]}>
+          {error}
+        </Text>
+      )}
     </View>
   );
 }
@@ -44,68 +63,65 @@ interface TextareaProps extends TextInputProps {
 }
 
 export function Textarea({ label, error, containerStyle, rows = 4, style, ...props }: TextareaProps) {
+  const { colors, spacing, radius, fonts } = useTheme();
+
   return (
-    <View style={[styles.container, containerStyle]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+    <View style={[styles.container, { gap: spacing.xs }, containerStyle]}>
+      {label && (
+        <Text style={[styles.label, { fontFamily: fonts.mono, color: colors.mutedForeground }]}>
+          {label}
+        </Text>
+      )}
       <TextInput
         style={[
           styles.input,
           styles.textarea,
-          { minHeight: rows * 22 },
-          error && styles.inputError,
+          {
+            backgroundColor: colors.input,
+            borderColor: colors.border,
+            borderRadius: radius.md,
+            color: colors.foreground,
+            fontFamily: fonts.sans,
+            paddingHorizontal: spacing.base,
+            paddingVertical: spacing.md,
+            minHeight: rows * 22,
+          },
+          error && { borderColor: colors.destructive },
           style as any,
         ]}
-        placeholderTextColor={COLORS.mutedForeground}
-        selectionColor={COLORS.primary}
+        placeholderTextColor={colors.mutedForeground}
+        selectionColor={colors.primary}
         multiline
         textAlignVertical="top"
         {...props}
       />
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && (
+        <Text style={[styles.error, { fontFamily: fonts.mono, color: colors.destructive }]}>
+          {error}
+        </Text>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: SPACING.xs,
-  },
+  container: {},
   label: {
-    fontFamily: FONTS.mono,
     fontSize: 10,
-    color: COLORS.mutedForeground,
     textTransform: 'uppercase',
     letterSpacing: 1.5,
     marginBottom: 4,
   },
   input: {
-    backgroundColor: COLORS.input,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS,
-    paddingHorizontal: SPACING.base,
-    paddingVertical: SPACING.sm,
     height: 44,
-    color: COLORS.foreground,
-    fontFamily: FONTS.sans,
     fontSize: 14,
-  },
-  inputMono: {
-    fontFamily: FONTS.mono,
-    fontSize: 12,
   },
   textarea: {
     height: 'auto',
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.md,
-  },
-  inputError: {
-    borderColor: COLORS.destructive,
   },
   error: {
-    fontFamily: FONTS.mono,
     fontSize: 10,
-    color: COLORS.destructive,
     marginTop: 2,
   },
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Link, usePathname } from 'expo-router';
-import { COLORS, FONTS } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 import {
   LayoutDashboard,
@@ -20,15 +20,15 @@ interface TabItem {
 }
 
 const userTabs: TabItem[] = [
-  { href: '/(tabs)/dashboard', path: '/dashboard', label: 'Ana', Icon: LayoutDashboard },
-  { href: '/(tabs)/explore', path: '/explore', label: 'Keşfet', Icon: Search },
-  { href: '/(tabs)/contracts', path: '/contracts', label: 'İşlerim', Icon: FileText },
+  { href: '/(tabs)/dashboard', path: '/dashboard', label: 'Ana Sayfa', Icon: LayoutDashboard },
+  { href: '/(tabs)/explore', path: '/explore', label: 'İlanlar', Icon: Search },
+  { href: '/(tabs)/contracts', path: '/contracts', label: 'Sözleşmeler', Icon: FileText },
   { href: '/(tabs)/wallet', path: '/wallet', label: 'Cüzdan', Icon: Wallet },
   { href: '/(tabs)/profile', path: '/profile', label: 'Profil', Icon: User },
 ];
 
 const arbitratorTabs: TabItem[] = [
-  { href: '/(tabs)/disputes', path: '/disputes', label: 'Yargı', Icon: Scale },
+  { href: '/(tabs)/disputes', path: '/disputes', label: 'Uyuşmazlık', Icon: Scale },
   { href: '/(tabs)/profile', path: '/profile', label: 'Profil', Icon: User },
 ];
 
@@ -38,10 +38,11 @@ interface TabBarProps {
 
 export default function TabBar({ isArbitrator = false }: TabBarProps) {
   const pathname = usePathname();
+  const { colors, fonts } = useTheme();
   const tabs = isArbitrator ? arbitratorTabs : userTabs;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
       <View style={styles.bar}>
         {tabs.map(({ href, path, label, Icon }) => {
           const active = pathname === path || pathname.startsWith(path + '/');
@@ -53,13 +54,20 @@ export default function TabBar({ isArbitrator = false }: TabBarProps) {
               >
                 <Icon
                   size={20}
-                  color={active ? COLORS.primary : COLORS.mutedForeground}
+                  color={active ? colors.primary : colors.mutedForeground}
                   strokeWidth={active ? 2.5 : 1.5}
                 />
-                <Text style={[styles.label, active && styles.labelActive]} numberOfLines={1}>
+                <Text
+                  style={[
+                    styles.label,
+                    { fontFamily: fonts.mono, color: colors.mutedForeground },
+                    active && { color: colors.primary, fontWeight: '700' },
+                  ]}
+                  numberOfLines={1}
+                >
                   {label}
                 </Text>
-                {active && <View style={styles.indicator} />}
+                {active && <View style={[styles.indicator, { backgroundColor: colors.primary }]} />}
               </TouchableOpacity>
             </Link>
           );
@@ -71,9 +79,7 @@ export default function TabBar({ isArbitrator = false }: TabBarProps) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: COLORS.card,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
     paddingBottom: Platform.select({ ios: 34, android: 16 }) ?? 16,
   },
   bar: {
@@ -91,15 +97,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   label: {
-    fontFamily: FONTS.mono,
     fontSize: 10,
-    color: COLORS.mutedForeground,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-  },
-  labelActive: {
-    color: COLORS.primary,
-    fontWeight: '700',
   },
   indicator: {
     position: 'absolute',
@@ -107,6 +107,5 @@ const styles = StyleSheet.create({
     left: '20%',
     right: '20%',
     height: 2,
-    backgroundColor: COLORS.primary,
   },
 });

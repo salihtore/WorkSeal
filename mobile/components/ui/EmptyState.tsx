@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import Button from './Button';
 
 interface EmptyStateProps {
@@ -18,13 +18,23 @@ export default function EmptyState({
   onAction,
   icon = '·',
 }: EmptyStateProps) {
+  const { colors, spacing, fonts } = useTheme();
+
   return (
     <View style={styles.container}>
-      <Text style={styles.icon}>{icon}</Text>
-      {title && <Text style={styles.title}>{title}</Text>}
-      <Text style={styles.description}>{description}</Text>
+      <Text style={[styles.icon, { color: colors.border, marginBottom: spacing.lg, fontFamily: fonts.mono }]}>
+        {icon}
+      </Text>
+      {title && (
+        <Text style={[styles.title, { color: colors.foreground, fontFamily: fonts.sans }]}>
+          {title}
+        </Text>
+      )}
+      <Text style={[styles.description, { color: colors.mutedForeground, fontFamily: fonts.mono }]}>
+        {description}
+      </Text>
       {actionLabel && onAction && (
-        <Button onPress={onAction} variant="primary" size="md" style={styles.action}>
+        <Button onPress={onAction} variant="primary" size="md" style={{ marginTop: spacing['2xl'], paddingHorizontal: 32 }}>
           {actionLabel}
         </Button>
       )}
@@ -43,26 +53,16 @@ const styles = StyleSheet.create({
   icon: {
     fontSize: 64,
     fontWeight: '900',
-    color: COLORS.border,
-    marginBottom: SPACING.lg,
-    fontFamily: FONTS.mono,
   },
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.foreground,
     marginBottom: 8,
     textAlign: 'center',
   },
   description: {
-    fontFamily: FONTS.mono,
     fontSize: 12,
-    color: COLORS.mutedForeground,
     textAlign: 'center',
     lineHeight: 18,
-  },
-  action: {
-    marginTop: SPACING['2xl'],
-    paddingHorizontal: 32,
   },
 });

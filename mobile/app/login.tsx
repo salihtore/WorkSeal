@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
   TouchableOpacity, ActivityIndicator,
@@ -17,15 +17,15 @@ import {
   type ZkPreparedSession,
 } from '@/lib/zklogin';
 import { useWalletStore } from '@/lib/wallet-store';
-import { COLORS, FONTS } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
 const features = [
-  { num: '01', title: 'Dijital Sözleşme', desc: 'Blockchain\'e kayıtlı sözleşmeler.', Icon: FileText },
-  { num: '02', title: 'Güvenli Escrow', desc: 'Ödeme iş tamamlanana kadar kilitli.', Icon: Shield },
-  { num: '03', title: 'Şeffaf Süreç', desc: 'Tüm adımlar zincir üzerinde.', Icon: Zap },
-  { num: '04', title: 'Anlık Ödeme', desc: 'Onayda otomatik transfer.', Icon: Lock },
+  { num: '01', title: 'Akıllı Mutabakat', desc: 'Blokzincire kazınmış, değiştirilemez sözleşmeler.', Icon: FileText },
+  { num: '02', title: 'Güvenceli Escrow', desc: 'Ödemeler iş onaylanana kadar Sui ağında korunur.', Icon: Shield },
+  { num: '03', title: 'Şeffaf İş Akışı', desc: 'Tüm aşamalar ve teslimatlar on-chain olarak belgelenir.', Icon: Zap },
+  { num: '04', title: 'Anlık Hak Ediş', desc: 'İş onayı ile birlikte fonlar anında cüzdana aktarılır.', Icon: Lock },
 ];
 
 export default function LoginScreen() {
@@ -35,13 +35,19 @@ export default function LoginScreen() {
   const [nonce, setNonce] = useState<string>('');
   const preparedRef = useRef<ZkPreparedSession | null>(null);
   const { setAddress, isConnected } = useWalletStore();
+  const { colors, spacing, radius, fonts } = useTheme();
+
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
 
   useEffect(() => {
     if (!rootNavigationState?.key) return;
 
     const timer = setTimeout(() => {
       if (isConnected) {
-        router.replace('/(tabs)/escrow');
+        router.replace('/(tabs)/dashboard');
       }
     }, 100);
 
@@ -58,13 +64,13 @@ export default function LoginScreen() {
       })
       .catch((e) => {
         console.error('[Login] Nonce hazırlama hatası:', e);
-        setError('Ağ hatası: Sui Testnet\'e bağlanılamadı.');
+        setError('Ağ hatası: Sui Testnet ağına bağlanılamadı.');
       });
   }, []);
 
   const handleLogin = async () => {
     if (!nonce || !preparedRef.current) {
-      setError('Hazırlanıyor, lütfen bekleyin...');
+      setError('Kriptografik anahtarlar hazırlanıyor, lütfen bekleyin...');
       return;
     }
 
@@ -74,7 +80,7 @@ export default function LoginScreen() {
     try {
       const returnUrl = Linking.createURL('auth');
       const redirectUri = `https://redirectmeto.com/${returnUrl}`;
-      console.log('\n[Google Console -> Web Client -> Yönlendirme URI\'sine EKLENECEK LİNK]:\n', redirectUri, '\n');
+      console.log('\n[Google Yönlendirme URI]:\n', redirectUri, '\n');
 
       const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&response_type=id_token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=openid%20email%20profile&nonce=${nonce}`;
 
@@ -88,22 +94,22 @@ export default function LoginScreen() {
           const jwt = match ? match[1] : null;
 
           if (jwt) {
-            console.log('[Login] JWT alındı, ZkLogin Proof süreci başlıyor...');
+            console.log('[Login] JWT alındı, ZkLogin Proof süreci başlatılıyor...');
             const address = await completeZkLogin(jwt, preparedRef.current);
             await setAddress(address);
-            router.replace('/(tabs)/escrow');
+            router.replace('/(tabs)/dashboard');
           } else {
-            setError('Google URL içinde id_token dönmedi.');
+            setError('Yetkilendirme sunucusundan id_token alınamadı.');
           }
         } else {
-          setError('Google URL parçalanamadı (Fragment bulunamadı).');
+          setError('Sunucu yanıt biçimi geçersiz.');
         }
       } else {
-        setError(result.type === 'cancel' ? 'Giriş ekranı kapatıldı.' : 'Giriş işlemi başarısız.');
+        setError(result.type === 'cancel' ? 'Giriş işlemi iptal edildi.' : 'Giriş başarısız.');
       }
     } catch (e: any) {
-      console.error('[Login] Manuel OAuth Hatası:', e);
-      setError(e.message || 'Bilinmeyen bir hata oluştu.');
+      console.error('[Login] OAuth Hatası:', e);
+      setError(e.message || 'Yetkilendirme sırasında bir hata oluştu.');
     } finally {
       setIsLoading(false);
     }
@@ -122,23 +128,22 @@ export default function LoginScreen() {
         {/* Logo */}
         <View style={styles.header}>
           <Text style={styles.logo}>
-            Work<Text style={styles.logoAccent}>Seal</Text>
+            Work<Text style={{ color: colors.primary }}>Seal</Text>
           </Text>
           <View style={styles.liveDot}>
             <View style={styles.dot} />
-            <Text style={styles.liveText}>Sui Testnet · Canlı</Text>
+            <Text style={styles.liveText}>Sui Testnet · Aktif</Text>
           </View>
         </View>
 
         {/* Hero */}
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>
-            Freelance işlerini{'\n'}
-            <Text style={styles.heroTitleAccent}>zincire kilitle.</Text>
+            Freelance projelerinizi{'\n'}
+            <Text style={styles.heroTitleAccent}>güvenceye alın.</Text>
           </Text>
           <Text style={styles.heroSub}>
-            Sui Blockchain üzerinde güvenli sözleşmeler,
-            otomatik escrow ve şeffaf iş yönetimi.
+            Sui Blockchain altyapısı üzerinde sıfır-bilgi kanıtı (zkLogin) korumalı cüzdan entegrasyonu, otomatik akıllı hak ediş sistemleri.
           </Text>
         </View>
 
@@ -151,25 +156,25 @@ export default function LoginScreen() {
         >
           {isLoading ? (
             <>
-              <ActivityIndicator color={COLORS.primaryForeground} size="small" />
-              <Text style={styles.buttonText}>ZK Proof oluşturuluyor...</Text>
+              <ActivityIndicator color={colors.primaryForeground} size="small" />
+              <Text style={styles.buttonText}>Proof Oluşturuluyor...</Text>
             </>
           ) : !nonce ? (
             <>
-              <ActivityIndicator color={COLORS.primaryForeground} size="small" />
-              <Text style={styles.buttonText}>Hazırlanıyor...</Text>
+              <ActivityIndicator color={colors.primaryForeground} size="small" />
+              <Text style={styles.buttonText}>Oturum Hazırlanıyor...</Text>
             </>
           ) : (
             <>
               <Text style={styles.googleIcon}>G</Text>
-              <Text style={styles.buttonText}>Google ile Giriş Yap</Text>
+              <Text style={styles.buttonText}>Google ile Güvenli Giriş</Text>
             </>
           )}
         </TouchableOpacity>
 
         {isLoading && (
           <Text style={styles.hint}>
-            ZK proof Mysten Prover tarafından oluşturuluyor...
+            Sıfır-Bilgi Kanıtı (Zero-Knowledge Proof) arka planda güvenle üretiliyor...
           </Text>
         )}
 
@@ -179,7 +184,7 @@ export default function LoginScreen() {
 
         <View style={styles.zkBadge}>
           <Text style={styles.zkBadgeText}>
-            ZkLogin · Native Google Sign-In · Testnet
+            ZK-Login · Google Auth · Sui Smart Contracts
           </Text>
         </View>
 
@@ -189,8 +194,8 @@ export default function LoginScreen() {
         <View style={styles.featuresSection}>
           <Text style={styles.sectionLabel}>NASIL ÇALIŞIR</Text>
           <Text style={styles.sectionTitle}>
-            Dört adımda{'\n'}
-            <Text style={styles.sectionTitleMuted}>güvenli freelance.</Text>
+            Kusursuz ve Şeffaf{'\n'}
+            <Text style={styles.sectionTitleMuted}>güvence protokolü.</Text>
           </Text>
           <View style={styles.featuresGrid}>
             {features.map(({ num, title, desc, Icon }) => (
@@ -198,7 +203,7 @@ export default function LoginScreen() {
                 <Text style={styles.featureNum}>{num}</Text>
                 <Icon
                   size={20}
-                  color={COLORS.primary}
+                  color={colors.primary}
                   style={{ marginTop: 8, marginBottom: 6 }}
                 />
                 <Text style={styles.featureTitle}>{title}</Text>
@@ -209,213 +214,215 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>© 2025 WorkSeal · Sui Testnet</Text>
+          <Text style={styles.footerText}>© 2025 WorkSeal · Sui Protocol</Text>
         </View>
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingTop: 60,
-    paddingBottom: 40,
-  },
-  header: {
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 32,
-  },
-  logo: {
-    fontFamily: FONTS.sans,
-    fontSize: 32,
-    fontWeight: '900',
-    color: COLORS.foreground,
-    letterSpacing: -1,
-    marginBottom: 12,
-  },
-  logoAccent: {
-    color: COLORS.primary,
-  },
-  liveDot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.emerald,
-  },
-  liveText: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    color: 'rgba(79,195,247,0.6)',
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-  },
-  hero: {
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 40,
-  },
-  heroTitle: {
-    fontFamily: FONTS.sans,
-    fontSize: 40,
-    fontWeight: '900',
-    color: COLORS.foreground,
-    letterSpacing: -1.5,
-    lineHeight: 46,
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  heroTitleAccent: {
-    color: 'rgba(240,246,255,0.35)',
-    fontWeight: '300',
-  },
-  heroSub: {
-    fontFamily: FONTS.sans,
-    fontSize: 14,
-    color: COLORS.mutedForeground,
-    textAlign: 'center',
-    lineHeight: 22,
-    maxWidth: 340,
-  },
-  googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    marginHorizontal: 24,
-    backgroundColor: COLORS.primary,
-    height: 52,
-    borderRadius: 0,
-    marginBottom: 12,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  googleIcon: {
-    fontFamily: FONTS.sans,
-    fontSize: 18,
-    fontWeight: '900',
-    color: COLORS.primaryForeground,
-  },
-  buttonText: {
-    fontFamily: FONTS.sans,
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.primaryForeground,
-    letterSpacing: 0.3,
-  },
-  hint: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    color: 'rgba(79,195,247,0.6)',
-    textAlign: 'center',
-    lineHeight: 16,
-    paddingHorizontal: 24,
-    marginBottom: 8,
-  },
-  errorText: {
-    fontFamily: FONTS.mono,
-    fontSize: 11,
-    color: '#ff6b6b',
-    textAlign: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 8,
-  },
-  zkBadge: {
-    alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  zkBadgeText: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    color: 'rgba(79,195,247,0.4)',
-    letterSpacing: 0.5,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    marginVertical: 40,
-  },
-  featuresSection: {
-    paddingHorizontal: 24,
-  },
-  sectionLabel: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    color: 'rgba(79,195,247,0.6)',
-    letterSpacing: 3,
-    textTransform: 'uppercase',
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontFamily: FONTS.sans,
-    fontSize: 28,
-    fontWeight: '900',
-    color: COLORS.foreground,
-    letterSpacing: -1,
-    lineHeight: 34,
-    marginBottom: 28,
-  },
-  sectionTitleMuted: {
-    color: COLORS.mutedForeground,
-    fontWeight: '300',
-  },
-  featuresGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 0,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  featureCard: {
-    width: '50%',
-    backgroundColor: COLORS.background,
-    padding: 20,
-    borderWidth: 0.5,
-    borderColor: COLORS.border,
-  },
-  featureNum: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    color: 'rgba(79,195,247,0.4)',
-    letterSpacing: 2,
-  },
-  featureTitle: {
-    fontFamily: FONTS.sans,
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.foreground,
-    marginBottom: 6,
-  },
-  featureDesc: {
-    fontFamily: FONTS.sans,
-    fontSize: 11,
-    color: COLORS.mutedForeground,
-    lineHeight: 16,
-  },
-  footer: {
-    alignItems: 'center',
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    marginTop: 8,
-  },
-  footerText: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    color: COLORS.mutedForeground,
-  },
-});
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingTop: 60,
+      paddingBottom: 40,
+    },
+    header: {
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      marginBottom: 32,
+    },
+    logo: {
+      fontFamily: fonts.sans,
+      fontSize: 32,
+      fontWeight: '900',
+      color: colors.foreground,
+      letterSpacing: -1,
+      marginBottom: 12,
+    },
+    liveDot: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    dot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.emerald,
+    },
+    liveText: {
+      fontFamily: fonts.mono,
+      fontSize: 10,
+      color: colors.emerald,
+      letterSpacing: 1.5,
+      textTransform: 'uppercase',
+      fontWeight: '700',
+    },
+    hero: {
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      marginBottom: 40,
+    },
+    heroTitle: {
+      fontFamily: fonts.sans,
+      fontSize: 36,
+      fontWeight: '900',
+      color: colors.foreground,
+      letterSpacing: -1.5,
+      lineHeight: 42,
+      textAlign: 'center',
+      marginBottom: 16,
+    },
+    heroTitleAccent: {
+      color: colors.primary,
+      fontWeight: '300',
+    },
+    heroSub: {
+      fontFamily: fonts.sans,
+      fontSize: 13,
+      color: colors.mutedForeground,
+      textAlign: 'center',
+      lineHeight: 20,
+      maxWidth: 340,
+    },
+    googleButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      marginHorizontal: 24,
+      backgroundColor: colors.primary,
+      height: 52,
+      borderRadius: radius.md,
+      marginBottom: 12,
+    },
+    buttonDisabled: {
+      opacity: 0.5,
+    },
+    googleIcon: {
+      fontFamily: fonts.sans,
+      fontSize: 18,
+      fontWeight: '900',
+      color: colors.primaryForeground,
+    },
+    buttonText: {
+      fontFamily: fonts.sans,
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.primaryForeground,
+      letterSpacing: 0.3,
+    },
+    hint: {
+      fontFamily: fonts.sans,
+      fontSize: 11,
+      color: colors.mutedForeground,
+      textAlign: 'center',
+      lineHeight: 16,
+      paddingHorizontal: 24,
+      marginBottom: 8,
+    },
+    errorText: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      color: colors.destructive,
+      textAlign: 'center',
+      paddingHorizontal: 24,
+      marginBottom: 8,
+    },
+    zkBadge: {
+      alignItems: 'center',
+      marginTop: 8,
+      marginBottom: 4,
+    },
+    zkBadgeText: {
+      fontFamily: fonts.mono,
+      fontSize: 10,
+      color: colors.mutedForeground,
+      letterSpacing: 0.5,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginVertical: 40,
+    },
+    featuresSection: {
+      paddingHorizontal: 24,
+    },
+    sectionLabel: {
+      fontFamily: fonts.mono,
+      fontSize: 10,
+      color: colors.primary,
+      letterSpacing: 3,
+      textTransform: 'uppercase',
+      marginBottom: 12,
+      fontWeight: '700',
+    },
+    sectionTitle: {
+      fontFamily: fonts.sans,
+      fontSize: 28,
+      fontWeight: '900',
+      color: colors.foreground,
+      letterSpacing: -1,
+      lineHeight: 34,
+      marginBottom: 28,
+    },
+    sectionTitleMuted: {
+      color: colors.mutedForeground,
+      fontWeight: '300',
+    },
+    featuresGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 0,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    featureCard: {
+      width: '50%',
+      backgroundColor: colors.card,
+      padding: 20,
+      borderWidth: 0.5,
+      borderColor: colors.border,
+    },
+    featureNum: {
+      fontFamily: fonts.mono,
+      fontSize: 10,
+      color: colors.primary,
+      letterSpacing: 2,
+      fontWeight: '700',
+    },
+    featureTitle: {
+      fontFamily: fonts.sans,
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.foreground,
+      marginBottom: 6,
+    },
+    featureDesc: {
+      fontFamily: fonts.sans,
+      fontSize: 12,
+      color: colors.mutedForeground,
+      lineHeight: 16,
+    },
+    footer: {
+      alignItems: 'center',
+      paddingTop: 16,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      marginTop: 8,
+    },
+    footerText: {
+      fontFamily: fonts.mono,
+      fontSize: 10,
+      color: colors.mutedForeground,
+    },
+  });

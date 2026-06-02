@@ -1,5 +1,6 @@
 /**
- * Invoices screen — mirrors frontend invoices/page.tsx
+ * Invoices screen — Dijital Fatura Arşivi & Ödeme Kanıtları
+ * Fully refactored to support dynamic themes, premium design tokens, and corporate terminology.
  */
 
 import React, { useState, useMemo } from 'react';
@@ -15,17 +16,23 @@ import {
 } from 'react-native';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
+import { useTheme } from '@/hooks/use-theme';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import { router } from 'expo-router';
 import { Receipt, Search, Download, Copy, ArrowLeft } from 'lucide-react-native';
 import { mistToSui, formatTimestamp } from '@/types';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
 
 export default function InvoicesScreen() {
   const { address } = useWalletStore();
   const { contracts, loading } = useContracts(address);
   const [search, setSearch] = useState('');
+  const { colors, spacing, radius, fonts } = useTheme();
+
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts),
+    [colors, spacing, radius, fonts]
+  );
 
   const invoices = useMemo(() => {
     return contracts
@@ -49,7 +56,7 @@ export default function InvoicesScreen() {
   }, [contracts, search]);
 
   const handleDownload = (id: string) => {
-    Alert.alert('Fatura İndirme', `${id} faturası PDF olarak indiriliyor...`);
+    Alert.alert('Fatura Arşivi', `${id} numaralı mutabakat faturası PDF formatında yerel depolamaya aktarılıyor...`);
   };
 
   return (
@@ -62,13 +69,13 @@ export default function InvoicesScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-            <ArrowLeft size={20} color={COLORS.foreground} />
+          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+            <ArrowLeft size={16} color={colors.foreground} />
             <Text style={styles.backText}>Geri Dön</Text>
           </TouchableOpacity>
           <View style={{ marginTop: 16 }}>
-            <Text style={styles.headerSubtitle}>ÖDEME KANITLARI</Text>
-            <Text style={styles.title}>Faturalar</Text>
+            <Text style={styles.headerSubtitle}>KRİPTOGRAFİK ÖDEME & BELGE KANITLARI</Text>
+            <Text style={styles.title}>Arşiv</Text>
           </View>
         </View>
 
@@ -76,14 +83,14 @@ export default function InvoicesScreen() {
           {/* Subtitle & Search Bar */}
           <View style={styles.filterBar}>
             <Text style={styles.subtext}>
-              Tamamlanmış ve on-chain mutabakatı sağlanmış akıllı sözleşmelerinize ait kriptografik ödeme kanıtları.
+              Sui Blockchain üzerinde mutabakatı ve on-chain transferi başarıyla tamamlanmış sözleşmelere ait doğrulanmış makbuz arşiviniz.
             </Text>
 
             <View style={styles.searchBox}>
-              <Search size={14} color={COLORS.mutedForeground} style={styles.searchIcon} />
+              <Search size={14} color={colors.mutedForeground} style={styles.searchIcon} />
               <TextInput
-                placeholder="Fatura No ile arama yapın..."
-                placeholderTextColor={COLORS.mutedForeground}
+                placeholder="Fatura Numarası veya Başlık ile ara..."
+                placeholderTextColor={colors.mutedForeground}
                 value={search}
                 onChangeText={setSearch}
                 style={styles.searchInput}
@@ -94,8 +101,8 @@ export default function InvoicesScreen() {
           {/* Table */}
           {loading ? (
             <View style={styles.emptyContainer}>
-              <ActivityIndicator color={COLORS.primary} size="large" />
-              <Text style={styles.loadingSub}>KAYITLAR YÜKLENİYOR</Text>
+              <ActivityIndicator color={colors.primary} size="large" />
+              <Text style={styles.loadingSub}>BELGELER SENKRONİZE EDİLİYOR</Text>
             </View>
           ) : invoices.length > 0 ? (
             <View style={styles.tableCard}>
@@ -103,8 +110,8 @@ export default function InvoicesScreen() {
                 <View>
                   <View style={styles.tableHead}>
                     <Text style={[styles.thText, { width: 110 }]}>FATURA NO</Text>
-                    <Text style={[styles.thText, { width: 160 }]}>İLGİLİ SÖZLEŞME</Text>
-                    <Text style={[styles.thText, { width: 100 }]}>TARİH</Text>
+                    <Text style={[styles.thText, { width: 160 }]}>MUTABAKAT ANLAŞMASI</Text>
+                    <Text style={[styles.thText, { width: 100 }]}>ONAY TARİHİ</Text>
                     <Text style={[styles.thText, { width: 90, textAlign: 'right' }]}>TUTAR</Text>
                     <Text style={[styles.thText, { width: 80, textAlign: 'center' }]}>DURUM</Text>
                     <Text style={[styles.thText, { width: 90, textAlign: 'right' }]}>İŞLEM</Text>
@@ -113,10 +120,10 @@ export default function InvoicesScreen() {
                   {invoices.map((inv) => (
                     <View key={inv.id} style={styles.tableRow}>
                       <View style={[styles.tdIdBox, { width: 110 }]}>
-                        <Receipt size={14} color={COLORS.mutedForeground} />
+                        <Receipt size={14} color={colors.mutedForeground} />
                         <Text style={styles.tdId}>{inv.id}</Text>
-                        <TouchableOpacity onPress={() => Alert.alert('Kopyalandı', inv.id)}>
-                          <Copy size={12} color={COLORS.mutedForeground} />
+                        <TouchableOpacity onPress={() => Alert.alert('Kopyalandı', `${inv.id} kopyalandı.`)} activeOpacity={0.7}>
+                          <Copy size={12} color={colors.mutedForeground} />
                         </TouchableOpacity>
                       </View>
                       <Text style={[styles.tdContract, { width: 160 }]} numberOfLines={1}>
@@ -133,8 +140,9 @@ export default function InvoicesScreen() {
                         <TouchableOpacity
                           style={styles.downloadBtn}
                           onPress={() => handleDownload(inv.id)}
+                          activeOpacity={0.7}
                         >
-                          <Download size={12} color={COLORS.primary} />
+                          <Download size={12} color={colors.primary} />
                           <Text style={styles.downloadBtnText}>İndir</Text>
                         </TouchableOpacity>
                       </View>
@@ -155,93 +163,117 @@ export default function InvoicesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
-  header: {
-    paddingHorizontal: SPACING['2xl'],
-    paddingTop: 56,
-    paddingBottom: SPACING['2xl'],
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  backText: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.foreground, fontWeight: '700' },
-  headerSubtitle: {
-    fontFamily: FONTS.mono,
-    fontSize: 9,
-    color: COLORS.mutedForeground,
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
-  title: {
-    fontFamily: FONTS.sans,
-    fontSize: 36,
-    fontWeight: '900',
-    color: COLORS.foreground,
-    letterSpacing: -1,
-  },
-  section: { padding: SPACING['2xl'], gap: 24 },
-  filterBar: { gap: 16 },
-  subtext: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.mutedForeground, lineHeight: 16 },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
-    height: 40,
-    paddingHorizontal: 12,
-  },
-  searchIcon: { marginRight: 8 },
-  searchInput: {
-    flex: 1,
-    fontFamily: FONTS.mono,
-    fontSize: 12,
-    color: COLORS.foreground,
-  },
-  emptyContainer: { paddingVertical: 80, alignItems: 'center', gap: 12 },
-  loadingSub: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, letterSpacing: 2 },
-  tableCard: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card },
-  tableHead: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    backgroundColor: 'rgba(255,255,255,0.02)',
-  },
-  thText: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground },
-  tableRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  tdIdBox: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tdId: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.foreground, fontWeight: '700' },
-  tdContract: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.mutedForeground },
-  tdDate: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.mutedForeground },
-  tdAmount: { fontFamily: FONTS.mono, fontSize: 12, fontWeight: '700', color: COLORS.foreground, textAlign: 'right' },
-  tdStatusBox: { alignItems: 'center', justifyContent: 'center' },
-  badgePaid: { backgroundColor: 'rgba(16,185,129,0.1)', borderWidth: 1, borderColor: 'rgba(16,185,129,0.2)', paddingHorizontal: 8, paddingVertical: 4 },
-  badgePaidText: { fontFamily: FONTS.mono, fontSize: 9, color: COLORS.emerald, fontWeight: '700' },
-  tdActionBox: { alignItems: 'flex-end', justifyContent: 'center' },
-  downloadBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(79,195,247,0.3)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  downloadBtnText: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.primary, textTransform: 'uppercase' },
-  emptyBox: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, paddingVertical: 80, alignItems: 'center' },
-  emptyIcon: { fontFamily: FONTS.sans, fontSize: 48, fontWeight: '900', color: COLORS.border, marginBottom: 12 },
-  emptyText: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.mutedForeground },
-});
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    scroll: { flex: 1 },
+    scrollContent: { paddingBottom: 40 },
+    header: {
+      paddingHorizontal: spacing['2xl'],
+      paddingTop: 56,
+      paddingBottom: spacing['2xl'],
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
+    backText: { fontFamily: fonts.sans, fontSize: 13, color: colors.foreground, fontWeight: '700' },
+    headerSubtitle: {
+      fontFamily: fonts.mono,
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 2,
+      textTransform: 'uppercase',
+      marginBottom: 8,
+    },
+    title: {
+      fontFamily: fonts.sans,
+      fontSize: 36,
+      fontWeight: '900',
+      color: colors.foreground,
+      letterSpacing: -1,
+    },
+    section: { padding: spacing['2xl'], gap: 24 },
+    filterBar: { gap: 16 },
+    subtext: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, lineHeight: 20 },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      height: 40,
+      paddingHorizontal: 12,
+      borderRadius: radius.md,
+    },
+    searchIcon: { marginRight: 8 },
+    searchInput: {
+      flex: 1,
+      fontFamily: fonts.mono,
+      fontSize: 12,
+      color: colors.foreground,
+    },
+    emptyContainer: { paddingVertical: 80, alignItems: 'center', gap: 12 },
+    loadingSub: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, letterSpacing: 2 },
+    tableCard: { 
+      borderWidth: 1, 
+      borderColor: colors.border, 
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    tableHead: {
+      flexDirection: 'row',
+      paddingHorizontal: 20,
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      backgroundColor: colors.background,
+    },
+    thText: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground },
+    tableRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    tdIdBox: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    tdId: { fontFamily: fonts.mono, fontSize: 12, color: colors.foreground, fontWeight: '700' },
+    tdContract: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
+    tdDate: { fontFamily: fonts.mono, fontSize: 11, color: colors.mutedForeground },
+    tdAmount: { fontFamily: fonts.mono, fontSize: 12, fontWeight: '700', color: colors.foreground, textAlign: 'right' },
+    tdStatusBox: { alignItems: 'center', justifyContent: 'center' },
+    badgePaid: { 
+      backgroundColor: colors.emeraldBg, 
+      borderWidth: 1, 
+      borderColor: colors.emeraldBorder, 
+      paddingHorizontal: 8, 
+      paddingVertical: 4,
+      borderRadius: radius.xs,
+    },
+    badgePaidText: { fontFamily: fonts.mono, fontSize: 9, color: colors.emerald, fontWeight: '700' },
+    tdActionBox: { alignItems: 'flex-end', justifyContent: 'center' },
+    downloadBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: radius.md,
+    },
+    downloadBtnText: { fontFamily: fonts.sans, fontSize: 10, color: colors.primary, fontWeight: '700' },
+    emptyBox: { 
+      borderWidth: 1, 
+      borderColor: colors.border, 
+      backgroundColor: colors.card, 
+      paddingVertical: 80, 
+      alignItems: 'center',
+      borderRadius: radius.lg,
+    },
+    emptyIcon: { fontFamily: fonts.sans, fontSize: 48, fontWeight: '900', color: colors.border, marginBottom: 12 },
+    emptyText: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, textAlign: 'center', paddingHorizontal: 20 },
+  });

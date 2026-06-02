@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View, StyleSheet } from 'react-native';
-import { COLORS, FONTS, RADIUS } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { ContractStatus, getStatusColor, getStatusLabel } from '@/types';
 
 interface StatusBadgeProps {
@@ -9,6 +9,7 @@ interface StatusBadgeProps {
 }
 
 export default function StatusBadge({ status, size = 'sm' }: StatusBadgeProps) {
+  const { radius, fonts } = useTheme();
   const colors = getStatusColor(status);
   return (
     <View
@@ -17,6 +18,7 @@ export default function StatusBadge({ status, size = 'sm' }: StatusBadgeProps) {
         {
           backgroundColor: colors.bg,
           borderColor: colors.border,
+          borderRadius: radius.sm,
         },
         size === 'md' && styles.badgeMd,
       ]}
@@ -24,7 +26,7 @@ export default function StatusBadge({ status, size = 'sm' }: StatusBadgeProps) {
       <Text
         style={[
           styles.text,
-          { color: colors.text },
+          { color: colors.text, fontFamily: fonts.mono },
           size === 'md' && styles.textMd,
         ]}
         numberOfLines={1}
@@ -44,13 +46,15 @@ interface GenericBadgeProps {
 }
 
 export function Badge({ label, color, bg, border, size = 'sm' }: GenericBadgeProps) {
+  const { colors: themeColors, radius, fonts } = useTheme();
   return (
     <View
       style={[
         styles.badge,
         {
-          backgroundColor: bg || COLORS.secondary,
-          borderColor: border || COLORS.border,
+          backgroundColor: bg || themeColors.secondary,
+          borderColor: border || themeColors.border,
+          borderRadius: radius.sm,
         },
         size === 'md' && styles.badgeMd,
       ]}
@@ -58,7 +62,7 @@ export function Badge({ label, color, bg, border, size = 'sm' }: GenericBadgePro
       <Text
         style={[
           styles.text,
-          { color: color || COLORS.mutedForeground },
+          { color: color || themeColors.mutedForeground, fontFamily: fonts.mono },
           size === 'md' && styles.textMd,
         ]}
         numberOfLines={1}
@@ -72,7 +76,6 @@ export function Badge({ label, color, bg, border, size = 'sm' }: GenericBadgePro
 const styles = StyleSheet.create({
   badge: {
     borderWidth: 1,
-    borderRadius: RADIUS,
     paddingHorizontal: 8,
     paddingVertical: 3,
     alignSelf: 'flex-start',
@@ -82,7 +85,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   text: {
-    fontFamily: FONTS.mono,
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1,

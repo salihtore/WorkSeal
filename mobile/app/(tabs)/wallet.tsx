@@ -1,5 +1,6 @@
 /**
  * Integrated Wallet & Financial Hub (Slush Wallet + Escrow + Invoices)
+ * Fully refactored to support dynamic themes, premium design tokens, and corporate terminology.
  */
 
 import React, { useEffect, useMemo } from 'react';
@@ -9,13 +10,12 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
-  Linking,
   Alert,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
+import { useTheme } from '@/hooks/use-theme';
 import AppBackground from '@/components/AppBackground';
 import {
   Send,
@@ -27,30 +27,40 @@ import {
   Copy,
   Shield,
   LogOut,
+  Receipt,
 } from 'lucide-react-native';
 import { mistToSui, formatTimestamp } from '@/types';
-import { COLORS, FONTS, SPACING } from '@/constants/theme';
 
 export default function WalletFinancialHubScreen() {
   const { address, balance, isSyncing, fetchBalance, disconnect } = useWalletStore();
   const { contracts, loading } = useContracts(address);
+  const { colors, spacing, radius, fonts, shadow } = useTheme();
+
+  const styles = useMemo(
+    () => createStyles(colors, spacing, radius, fonts, shadow),
+    [colors, spacing, radius, fonts, shadow]
+  );
 
   useEffect(() => {
     fetchBalance();
   }, [fetchBalance]);
 
   const handleDisconnect = async () => {
-    Alert.alert('Cüzdanı Ayır', 'Sui cüzdan bağlantınızı kesmek istediğinize emin misiniz?', [
-      { text: 'Vazgeç', style: 'cancel' },
-      {
-        text: 'Çıkış Yap',
-        style: 'destructive',
-        onPress: async () => {
-          await disconnect();
-          Alert.alert('Çıkış Yapıldı', 'Cüzdan bağlantısı başarıyla kesildi.');
+    Alert.alert(
+      'Bağlantıyı Sonlandır',
+      'Sui cüzdanınız ile olan güvenli bağlantıyı kesmek istediğinize emin misiniz?',
+      [
+        { text: 'İptal', style: 'cancel' },
+        {
+          text: 'Bağlantıyı Kes',
+          style: 'destructive',
+          onPress: async () => {
+            await disconnect();
+            Alert.alert('Bağlantı Kesildi', 'Cüzdan bağlantısı başarıyla sonlandırıldı.');
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
   // Escrow ve finansal hesaplamalar
@@ -102,7 +112,7 @@ export default function WalletFinancialHubScreen() {
 
   const handleCopy = () => {
     if (!address) return;
-    Alert.alert('Cüzdan Adresi', 'Adres panoya kopyalandı:\n' + address);
+    Alert.alert('Cüzdan Adresi', 'Genel anahtar adresiniz panoya kopyalandı:\n\n' + address);
   };
 
   return (
@@ -115,54 +125,58 @@ export default function WalletFinancialHubScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.headerSubtitle}>SLUSH WALLET & ESCROW MERKEZİ</Text>
-            <Text style={styles.title}>Cüzdan <Text style={styles.titleAccent}>& Finans</Text></Text>
+          <View style={{ flex: 1, marginRight: 12 }}>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>CÜZDAN & AKILLI GÜVENCE</Text>
+            <Text style={styles.title} numberOfLines={1}>Cüzdanım</Text>
           </View>
           <TouchableOpacity
             style={[styles.refreshBtn, isSyncing && styles.refreshBtnSpin]}
             onPress={fetchBalance}
             disabled={isSyncing}
+            activeOpacity={0.7}
           >
-            <RefreshCw size={16} color={COLORS.primary} />
-            <Text style={styles.refreshText}>{isSyncing ? 'Yenileniyor' : 'Yenile'}</Text>
+            <RefreshCw size={14} color={colors.primary} />
+            <Text style={styles.refreshText}>{isSyncing ? 'Güncelleniyor' : 'Güncelle'}</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.section}>
-          {/* Varlık & Cüzdan Kartı */}
+          {/* Varlık & Cüzdan Kartı - Glassmorphism style with double radial gradient simulation */}
           <View style={styles.heroCard}>
             <View style={styles.heroTop}>
-              <View style={styles.addressPill}>
-                <Wallet size={12} color={COLORS.mutedForeground} />
+              <TouchableOpacity 
+                style={styles.addressPill} 
+                onPress={handleCopy}
+                activeOpacity={0.7}
+              >
+                <Wallet size={12} color={colors.primary} />
                 <Text style={styles.addressText}>
                   {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : 'Bağlı Değil'}
                 </Text>
-                <TouchableOpacity onPress={handleCopy}>
-                  <Copy size={12} color={COLORS.primary} />
-                </TouchableOpacity>
-              </View>
+                <Copy size={12} color={colors.mutedForeground} />
+              </TouchableOpacity>
               <View style={styles.netBadge}>
                 <Text style={styles.netText}>SUI TESTNET</Text>
               </View>
             </View>
 
             <View style={styles.balanceBox}>
-              <Text style={styles.balanceLabel}>TOPLAM KULLANILABİLİR VARLIK</Text>
+              <Text style={styles.balanceLabel}>TOPLAM KULLANILABİLİR PORTFÖY</Text>
               <Text style={styles.balanceValue}>
                 {balance} <Text style={styles.balanceUnit}>SUI</Text>
               </Text>
               <Text style={styles.usdValue}>≈ ${approxUsd} USD</Text>
             </View>
 
-            {/* Aksiyon Barı */}
+            {/* Aksiyon Barı - Gönder, Al ve Arşiv Butonları */}
             <View style={styles.actionsGrid}>
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={() => router.push('/wallet/send' as any)}
+                activeOpacity={0.8}
               >
                 <View style={styles.actionIconBox}>
-                  <Send size={18} color={COLORS.background} />
+                  <Send size={18} color={colors.primaryForeground} />
                 </View>
                 <Text style={styles.actionLabel}>Gönder</Text>
               </TouchableOpacity>
@@ -170,11 +184,23 @@ export default function WalletFinancialHubScreen() {
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={() => router.push('/wallet/receive' as any)}
+                activeOpacity={0.8}
               >
                 <View style={[styles.actionIconBox, styles.iconReceive]}>
-                  <QrCode size={18} color={COLORS.primary} />
+                  <QrCode size={18} color={colors.primary} />
                 </View>
                 <Text style={styles.actionLabel}>Al</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => router.push('/(tabs)/invoices' as any)}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.actionIconBox, styles.iconReceive]}>
+                  <Receipt size={18} color={colors.primary} />
+                </View>
+                <Text style={styles.actionLabel}>Arşiv</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -183,29 +209,29 @@ export default function WalletFinancialHubScreen() {
           <View style={styles.subGrid}>
             <View style={styles.escrowStatCard}>
               <View style={styles.statTop}>
-                <Shield size={16} color={COLORS.primary} />
-                <Text style={styles.statSub}>ESCROW'DA KİLİTLİ</Text>
+                <Shield size={14} color={colors.primary} />
+                <Text style={styles.statSub}>GÜVENCE HESABINDA KİLİTLİ</Text>
               </View>
-              <Text style={[styles.statVal, { color: COLORS.primary }]}>
+              <Text style={[styles.statVal, { color: colors.primary }]}>
                 {mistToSui(totalLocked)} <Text style={styles.statUnit}>SUI</Text>
               </Text>
             </View>
 
             <View style={styles.escrowStatCard}>
               <View style={styles.statTop}>
-                <ArrowDownLeft size={16} color={COLORS.emerald} />
-                <Text style={styles.statSub}>SERBEST BIRAKILAN</Text>
+                <ArrowDownLeft size={14} color={colors.emerald} />
+                <Text style={styles.statSub}>ÇÖZÜLEN / ÖDENEN</Text>
               </View>
-              <Text style={styles.statVal}>
+              <Text style={[styles.statVal, { color: colors.emerald }]}>
                 {mistToSui(totalReceived)} <Text style={styles.statUnit}>SUI</Text>
               </Text>
             </View>
           </View>
 
-          {/* ── SON FİNANSAL İŞLEMLER ── */}
+          {/* ── MUTABAKAT & FİNANSAL HAREKETLER ── */}
           <View style={styles.historyCard}>
             <View style={styles.historyHeader}>
-              <Text style={styles.historyTitle}>SON FİNANSAL İŞLEMLER</Text>
+              <Text style={styles.historyTitle}>MUTABAKAT & FİNANSAL HAREKETLER</Text>
               <Text style={styles.historySub}>Akıllı Sözleşme Kilitleri & On-Chain Varlık Transferleri</Text>
             </View>
 
@@ -220,24 +246,25 @@ export default function WalletFinancialHubScreen() {
                     key={idx}
                     style={styles.historyItem}
                     onPress={() => router.push(`/contracts/${tx.contractId}` as any)}
+                    activeOpacity={0.7}
                   >
                     <View style={styles.itemLeft}>
                       <View
                         style={[
                           styles.txIconBox,
                           tx.type === 'received' || tx.status === 'released'
-                            ? { backgroundColor: 'rgba(16,185,129,0.1)', borderColor: 'rgba(16,185,129,0.2)' }
+                            ? { backgroundColor: colors.emeraldBg, borderColor: colors.emeraldBorder }
                             : tx.type === 'locked'
-                              ? { backgroundColor: 'rgba(79,195,247,0.1)', borderColor: 'rgba(79,195,247,0.2)' }
-                              : { backgroundColor: 'rgba(255,255,255,0.05)', borderColor: COLORS.border },
+                              ? { backgroundColor: colors.blueBg, borderColor: colors.blueBorder }
+                              : { backgroundColor: colors.accent, borderColor: colors.border },
                         ]}
                       >
                         {tx.type === 'received' || tx.status === 'released' ? (
-                          <ArrowDownLeft size={16} color={COLORS.emerald} />
+                          <ArrowDownLeft size={16} color={colors.emerald} />
                         ) : tx.type === 'locked' ? (
-                          <Shield size={16} color={COLORS.primary} />
+                          <Shield size={16} color={colors.primary} />
                         ) : (
-                          <ArrowUpRight size={16} color={COLORS.mutedForeground} />
+                          <ArrowUpRight size={16} color={colors.mutedForeground} />
                         )}
                       </View>
                       <View style={{ flex: 1, paddingRight: 10 }}>
@@ -245,7 +272,7 @@ export default function WalletFinancialHubScreen() {
                           {tx.title}
                         </Text>
                         <Text style={styles.txDate}>
-                          {tx.date} · {tx.status === 'locked' ? 'Kilitli Escrow' : 'Serbest Bırakıldı'}
+                          {tx.date} · {tx.status === 'locked' ? 'Güvenceli Kilit' : 'Serbest Bırakıldı'}
                         </Text>
                       </View>
                     </View>
@@ -253,10 +280,10 @@ export default function WalletFinancialHubScreen() {
                       style={[
                         styles.txAmount,
                         tx.type === 'received' || tx.status === 'released'
-                          ? { color: COLORS.emerald }
+                          ? { color: colors.emerald }
                           : tx.type === 'locked'
-                            ? { color: COLORS.primary }
-                            : { color: COLORS.mutedForeground },
+                            ? { color: colors.primary }
+                            : { color: colors.mutedForeground },
                       ]}
                     >
                       {tx.type === 'sent' ? '-' : '+'}{tx.amount} SUI
@@ -267,15 +294,16 @@ export default function WalletFinancialHubScreen() {
             )}
           </View>
 
-          {/* ── CÜZDANI AYIR BUTONU ── */}
+          {/* ── CÜZDAN BAĞLANTISINI KES BUTONU ── */}
           {address ? (
             <View style={styles.disconnectBox}>
               <TouchableOpacity
                 style={styles.disconnectBtn}
                 onPress={handleDisconnect}
+                activeOpacity={0.8}
               >
-                <LogOut size={18} color="#ffffff" />
-                <Text style={styles.disconnectText}>Cüzdanı Ayır</Text>
+                <LogOut size={16} color="#ffffff" />
+                <Text style={styles.disconnectText}>Cüzdan Bağlantısını Kes</Text>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -285,131 +313,171 @@ export default function WalletFinancialHubScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING['2xl'],
-    paddingTop: 56,
-    paddingBottom: SPACING['2xl'],
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  headerSubtitle: {
-    fontFamily: FONTS.mono,
-    fontSize: 9,
-    color: 'rgba(79,195,247,0.6)',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
-  title: {
-    fontFamily: FONTS.sans,
-    fontSize: 36,
-    fontWeight: '900',
-    color: COLORS.foreground,
-    letterSpacing: -1,
-  },
-  titleAccent: { color: COLORS.primary },
-  refreshBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(79,195,247,0.3)',
-    backgroundColor: 'rgba(79,195,247,0.05)',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  refreshBtnSpin: { opacity: 0.5 },
-  refreshText: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.primary, textTransform: 'uppercase' },
-  section: { padding: SPACING['2xl'], gap: 20 },
-  heroCard: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING['2xl'],
-    gap: 24,
-  },
-  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  addressPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  addressText: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.foreground, fontWeight: '700' },
-  netBadge: { backgroundColor: 'rgba(16,185,129,0.1)', borderWidth: 1, borderColor: 'rgba(16,185,129,0.2)', paddingHorizontal: 8, paddingVertical: 4 },
-  netText: { fontFamily: FONTS.mono, fontSize: 9, color: COLORS.emerald, fontWeight: '700' },
-  balanceBox: { alignItems: 'center', marginVertical: 12 },
-  balanceLabel: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, letterSpacing: 2, marginBottom: 8 },
-  balanceValue: { fontFamily: FONTS.sans, fontSize: 44, fontWeight: '900', color: COLORS.foreground, letterSpacing: -1 },
-  balanceUnit: { fontSize: 22, color: COLORS.primary, fontWeight: '400' },
-  usdValue: { fontFamily: FONTS.mono, fontSize: 13, color: COLORS.mutedForeground, marginTop: 4 },
-  actionsGrid: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 20, borderTopWidth: 1, borderTopColor: COLORS.border },
-  actionBtn: { alignItems: 'center', gap: 8 },
-  actionIconBox: {
-    width: 48,
-    height: 48,
-    backgroundColor: COLORS.primary,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconReceive: { backgroundColor: 'rgba(79,195,247,0.1)', borderColor: 'rgba(79,195,247,0.3)' },
-  actionLabel: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.foreground, fontWeight: '700' },
-  subGrid: { flexDirection: 'row', gap: 16 },
-  escrowStatCard: {
-    flex: 1,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.xl,
-    gap: 10,
-  },
-  statTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statSub: { fontFamily: FONTS.mono, fontSize: 10, color: COLORS.mutedForeground, letterSpacing: 1.5 },
-  statVal: { fontFamily: FONTS.mono, fontSize: 22, fontWeight: '900', color: COLORS.foreground },
-  statUnit: { fontSize: 13, color: COLORS.mutedForeground, fontWeight: '400' },
-  historyCard: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card },
-  historyHeader: { padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  historyTitle: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.mutedForeground, letterSpacing: 2, marginBottom: 4 },
-  historySub: { fontFamily: FONTS.sans, fontSize: 12, color: COLORS.mutedForeground },
-  historyList: {},
-  historyItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  itemLeft: { flexDirection: 'row', alignItems: 'center', gap: 16, flex: 1 },
-  txIconBox: { width: 40, height: 40, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  txTitle: { fontFamily: FONTS.sans, fontSize: 15, fontWeight: '700', color: COLORS.foreground, marginBottom: 4 },
-  txDate: { fontFamily: FONTS.mono, fontSize: 11, color: COLORS.mutedForeground },
-  txAmount: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '700', color: COLORS.foreground },
-  emptyContainer: { padding: 40, alignItems: 'center' },
-  emptyText: { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.mutedForeground },
-  disconnectBox: { marginTop: 12, width: '100%', marginBottom: 20 },
-  disconnectBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#ef4444',
-    borderWidth: 1,
-    borderColor: '#dc2626',
-    paddingVertical: 16,
-    gap: 10,
-  },
-  disconnectText: { fontFamily: FONTS.mono, fontSize: 14, fontWeight: '900', color: '#ffffff', letterSpacing: 1, textTransform: 'uppercase' },
-});
+const createStyles = (colors: any, spacing: any, radius: any, fonts: any, shadow: any) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    scroll: { flex: 1 },
+    scrollContent: { paddingBottom: 40 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing['2xl'],
+      paddingTop: 56,
+      paddingBottom: spacing['2xl'],
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    headerSubtitle: {
+      fontFamily: fonts.mono,
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 2,
+      textTransform: 'uppercase',
+      marginBottom: 8,
+    },
+    title: {
+      fontFamily: fonts.sans,
+      fontSize: 36,
+      fontWeight: '900',
+      color: colors.foreground,
+      letterSpacing: -1,
+    },
+    titleAccent: { color: colors.primary },
+    refreshBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: radius.md,
+      flexShrink: 1,
+    },
+    refreshBtnSpin: { opacity: 0.5 },
+    refreshText: { 
+      fontFamily: fonts.sans, 
+      fontSize: 11, 
+      color: colors.primary, 
+      fontWeight: '700',
+    },
+    section: { padding: spacing['2xl'], gap: 20 },
+    heroCard: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing['2xl'],
+      borderRadius: radius.lg,
+      gap: 24,
+      ...shadow.primary,
+    },
+    heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    addressPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: radius.full,
+    },
+    addressText: { fontFamily: fonts.mono, fontSize: 11, color: colors.foreground, fontWeight: '700' },
+    netBadge: { 
+      backgroundColor: colors.emeraldBg, 
+      borderWidth: 1, 
+      borderColor: colors.emeraldBorder, 
+      paddingHorizontal: 8, 
+      paddingVertical: 4,
+      borderRadius: radius.xs,
+    },
+    netText: { fontFamily: fonts.mono, fontSize: 9, color: colors.emerald, fontWeight: '700' },
+    balanceBox: { alignItems: 'center', marginVertical: 12 },
+    balanceLabel: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, letterSpacing: 2, marginBottom: 8 },
+    balanceValue: { fontFamily: fonts.sans, fontSize: 44, fontWeight: '900', color: colors.foreground, letterSpacing: -1 },
+    balanceUnit: { fontSize: 22, color: colors.primary, fontWeight: '400' },
+    usdValue: { fontFamily: fonts.mono, fontSize: 13, color: colors.mutedForeground, marginTop: 4 },
+    actionsGrid: { 
+      flexDirection: 'row', 
+      justifyContent: 'space-around', 
+      paddingTop: 20, 
+      borderTopWidth: 1, 
+      borderTopColor: colors.border,
+    },
+    actionBtn: { alignItems: 'center', gap: 8 },
+    actionIconBox: {
+      width: 48,
+      height: 48,
+      backgroundColor: colors.primary,
+      borderRadius: radius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconReceive: { 
+      backgroundColor: colors.accent, 
+      borderWidth: 1, 
+      borderColor: colors.border,
+    },
+    actionLabel: { fontFamily: fonts.sans, fontSize: 12, color: colors.foreground, fontWeight: '700' },
+    subGrid: { flexDirection: 'row', gap: 16 },
+    escrowStatCard: {
+      flex: 1,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.xl,
+      borderRadius: radius.lg,
+      gap: 10,
+    },
+    statTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    statSub: { fontFamily: fonts.mono, fontSize: 8, color: colors.mutedForeground, letterSpacing: 1 },
+    statVal: { fontFamily: fonts.mono, fontSize: 20, fontWeight: '900' },
+    statUnit: { fontSize: 12, color: colors.mutedForeground, fontWeight: '400' },
+    historyCard: { 
+      borderWidth: 1, 
+      borderColor: colors.border, 
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    historyHeader: { padding: 20, borderBottomWidth: 1, borderBottomColor: colors.border },
+    historyTitle: { fontFamily: fonts.mono, fontSize: 10, color: colors.mutedForeground, letterSpacing: 2, marginBottom: 4 },
+    historySub: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
+    historyList: {},
+    historyItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: 20,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    itemLeft: { flexDirection: 'row', alignItems: 'center', gap: 16, flex: 1 },
+    txIconBox: { 
+      width: 40, 
+      height: 40, 
+      borderWidth: 1, 
+      alignItems: 'center', 
+      justifyContent: 'center',
+      borderRadius: radius.md,
+    },
+    txTitle: { fontFamily: fonts.sans, fontSize: 15, fontWeight: '700', color: colors.foreground, marginBottom: 4 },
+    txDate: { fontFamily: fonts.mono, fontSize: 11, color: colors.mutedForeground },
+    txAmount: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '700' },
+    emptyContainer: { padding: 40, alignItems: 'center' },
+    emptyText: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, textAlign: 'center' },
+    disconnectBox: { marginTop: 12, width: '100%', marginBottom: 20 },
+    disconnectBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#ef4444',
+      paddingVertical: 16,
+      borderRadius: radius.md,
+      gap: 10,
+    },
+    disconnectText: { fontFamily: fonts.sans, fontSize: 14, fontWeight: '700', color: '#ffffff', letterSpacing: 0.5 },
+  });
