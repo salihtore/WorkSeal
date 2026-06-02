@@ -28,16 +28,23 @@ import {
   ChevronRight,
   CheckCircle2,
 } from 'lucide-react-native';
-import { mistToSui, getStatusLabel, getStatusColor, formatTimestamp } from '@/types';
+import { mistToSui, getStatusColor, formatTimestamp, getStatusLabelKey } from '@/types';
+import { useTranslation } from '@/hooks/use-translation';
 
-const CONTRACT_TABS = ['Tümü', 'Yürürlükte', 'Onay Bekleyen', 'Sonuçlanan'];
+const SUB_TABS_CONFIG = [
+  { key: 'all', labelKey: 'con_tab_all' },
+  { key: 'active', labelKey: 'con_tab_active' },
+  { key: 'pending', labelKey: 'con_tab_pending' },
+  { key: 'completed', labelKey: 'con_tab_completed' },
+] as const;
 
 export default function OperationsContractsScreen() {
   const { address } = useWalletStore();
   const { contracts, loading } = useContracts(address);
+  const { t, language } = useTranslation();
   const [activeSection, setActiveSection] = useState<'contracts' | 'disputes'>('contracts');
   const [search, setSearch] = useState('');
-  const [contractSubTab, setContractSubTab] = useState('Tümü');
+  const [contractSubTab, setContractSubTab] = useState<'all' | 'active' | 'pending' | 'completed'>('all');
   const { colors, spacing, radius, fonts } = useTheme();
 
   const styles = useMemo(
@@ -62,11 +69,11 @@ export default function OperationsContractsScreen() {
 
   const filteredContracts = useMemo(() => {
     switch (contractSubTab) {
-      case 'Yürürlükte':
+      case 'active':
         return searchedContracts.filter((c) => c.status === 1);
-      case 'Onay Bekleyen':
+      case 'pending':
         return searchedContracts.filter((c) => c.status === 0);
-      case 'Sonuçlanan':
+      case 'completed':
         return searchedContracts.filter((c) => c.status === 2);
       default:
         return searchedContracts;
@@ -91,8 +98,8 @@ export default function OperationsContractsScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View style={{ flex: 1, marginRight: 12 }}>
-            <Text style={styles.headerSubtitle} numberOfLines={1}>SÖZLEŞMELER & TAAHHÜTLER</Text>
-            <Text style={styles.title} numberOfLines={1}>Sözleşmeler</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>{t('con_subtitle')}</Text>
+            <Text style={styles.title} numberOfLines={1}>{t('con_title')}</Text>
           </View>
           <Button
             onPress={() => router.push('/contracts/new' as any)}
@@ -100,7 +107,7 @@ export default function OperationsContractsScreen() {
             style={styles.newBtn as any}
           >
             <Plus size={16} color={colors.primaryForeground} />
-            <Text style={styles.newBtnText}>Yeni Sözleşme</Text>
+            <Text style={styles.newBtnText}>{t('con_new_btn')}</Text>
           </Button>
         </View>
 
@@ -112,7 +119,7 @@ export default function OperationsContractsScreen() {
             activeOpacity={0.7}
           >
             <Text style={[styles.mainTabLabel, activeSection === 'contracts' && styles.mainTabLabelActive]}>
-              Aktif Anlaşmalar ({myContracts.length})
+              {t('con_main_tab_active_contracts')} ({myContracts.length})
             </Text>
           </TouchableOpacity>
 
@@ -123,7 +130,7 @@ export default function OperationsContractsScreen() {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={[styles.mainTabLabel, activeSection === 'disputes' && styles.mainTabLabelActive]}>
-                Uyuşmazlıklar ({myDisputes.length})
+                {t('con_main_tab_disputes')} ({myDisputes.length})
               </Text>
               {hasDisputes && <View style={styles.disputeDot} />}
             </View>
@@ -143,13 +150,13 @@ export default function OperationsContractsScreen() {
                   contentContainerStyle={styles.tabsScrollContent}
                 >
                   <View style={styles.tabsBox}>
-                    {CONTRACT_TABS.map((tab, idx) => {
-                      const isActive = contractSubTab === tab;
+                    {SUB_TABS_CONFIG.map((tab, idx) => {
+                      const isActive = contractSubTab === tab.key;
                       const isFirst = idx === 0;
-                      const isLast = idx === CONTRACT_TABS.length - 1;
+                      const isLast = idx === SUB_TABS_CONFIG.length - 1;
                       return (
                         <TouchableOpacity
-                          key={tab}
+                          key={tab.key}
                           style={[
                             styles.tabBtn,
                             isActive && styles.tabBtnActive,
@@ -163,11 +170,11 @@ export default function OperationsContractsScreen() {
                               borderRightWidth: 0,
                             },
                           ]}
-                          onPress={() => setContractSubTab(tab)}
+                          onPress={() => setContractSubTab(tab.key)}
                           activeOpacity={0.7}
                         >
                           <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
-                            {tab}
+                            {t(tab.labelKey as any)}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -178,7 +185,7 @@ export default function OperationsContractsScreen() {
                 <View style={styles.searchBox}>
                   <Search size={14} color={colors.mutedForeground} style={styles.searchIcon} />
                   <TextInput
-                    placeholder="Başlık veya Protokol ID ile ara..."
+                    placeholder={t('con_search_placeholder')}
                     placeholderTextColor={colors.mutedForeground}
                     value={search}
                     onChangeText={setSearch}
@@ -191,7 +198,7 @@ export default function OperationsContractsScreen() {
               {loading ? (
                 <View style={styles.emptyContainer}>
                   <ActivityIndicator color={colors.primary} size="large" />
-                  <Text style={styles.loadingSub}>VERİLER SENKRONİZE EDİLİYOR</Text>
+                  <Text style={styles.loadingSub}>{t('con_sync')}</Text>
                 </View>
               ) : filteredContracts.length > 0 ? (
                 <View style={styles.tableCard}>
@@ -210,12 +217,12 @@ export default function OperationsContractsScreen() {
                           <Text style={styles.rowId}>{c.id.slice(0, 18)}...</Text>
                           <Text style={styles.rowDot}>·</Text>
                           <Text style={styles.rowRole}>
-                            {c.client === address ? 'İş Veren' : `Müşteri: ${c.client.slice(0, 6)}...`}
+                            {c.client === address ? t('con_role_client') : `${t('con_role_other_client')}: ${c.client.slice(0, 6)}...`}
                           </Text>
                         </View>
                       </View>
                       <View style={styles.rowRight}>
-                        <Text style={styles.rowAmount}>{mistToSui(c.total_budget)} SUI</Text>
+                        <Text style={styles.rowAmount}>{mistToSui(c.total_budget, language)} SUI</Text>
                         <View
                           style={[
                             styles.badge,
@@ -227,7 +234,7 @@ export default function OperationsContractsScreen() {
                           ]}
                         >
                           <Text style={[styles.badgeText, { color: getStatusColor(c.status).text }]}>
-                            {getStatusLabel(c.status)}
+                            {t(getStatusLabelKey(c.status) as any)}
                           </Text>
                         </View>
                         <ArrowRight size={14} color={colors.mutedForeground} />
@@ -238,9 +245,9 @@ export default function OperationsContractsScreen() {
               ) : (
                 <View style={styles.emptyBox}>
                   <Text style={styles.emptyIcon}>·</Text>
-                  <Text style={styles.emptyText}>Bu kategoride henüz oluşturduğunuz veya dahil olduğunuz bir sözleşme kaydı bulunmuyor.</Text>
+                  <Text style={styles.emptyText}>{t('con_empty')}</Text>
                   <Button onPress={() => router.push('/contracts/new' as any)} size="sm">
-                    İlk Akıllı Sözleşmenizi Başlatın
+                    {t('con_create_first_btn')}
                   </Button>
                 </View>
               )}
@@ -253,17 +260,15 @@ export default function OperationsContractsScreen() {
               {loading ? (
                 <View style={styles.emptyContainer}>
                   <ActivityIndicator color={colors.destructive} size="large" />
-                  <Text style={styles.loadingSub}>KAYITLAR İNCELENİYOR</Text>
+                  <Text style={styles.loadingSub}>{t('con_disputes_sync')}</Text>
                 </View>
               ) : !hasDisputes ? (
                 <View style={styles.allGoodBox}>
                   <View style={styles.checkIconBox}>
                     <CheckCircle2 size={32} color={colors.emerald} />
                   </View>
-                  <Text style={styles.allGoodTitle}>Sistem Kusursuz Çalışıyor!</Text>
-                  <Text style={styles.allGoodDesc}>
-                    Tüm sözleşmeleriniz mutabakat içinde ilerliyor, hakem incelemesine tabi aktif bir uyuşmazlık bulunmuyor.
-                  </Text>
+                  <Text style={styles.allGoodTitle}>{t('con_disputes_all_good_title')}</Text>
+                  <Text style={styles.allGoodDesc}>{t('con_disputes_all_good_desc')}</Text>
                 </View>
               ) : (
                 <View style={styles.disputesCard}>
@@ -287,7 +292,7 @@ export default function OperationsContractsScreen() {
                                 {contract.title}
                               </Text>
                               <View style={styles.badgeDispute}>
-                                <Text style={styles.badgeDisputeText}>HAKEM İNCELEMESİNDE</Text>
+                                <Text style={styles.badgeDisputeText}>{t('con_dispute_arb_badge')}</Text>
                               </View>
                             </View>
                             <View style={styles.rowMeta}>
@@ -295,18 +300,18 @@ export default function OperationsContractsScreen() {
                               <Text style={styles.metaDot}>·</Text>
                               <Clock size={10} color={colors.mutedForeground} />
                               <Text style={styles.metaText}>
-                                {formatTimestamp(latestDispute?.timestamp || contract.created_at)}
+                                {formatTimestamp(latestDispute?.timestamp || contract.created_at, language)}
                               </Text>
                             </View>
                             {latestDispute && (
                               <View style={styles.reasonBox}>
-                                <Text style={styles.reasonText}>{latestDispute.reason}</Text>
+                                <Text style={styles.reasonText}>{latestDispute.reason || t('con_dispute_reason_default')}</Text>
                               </View>
                             )}
                           </View>
                         </View>
                         <View style={styles.disputeRight}>
-                          <Text style={styles.detailText}>İncele</Text>
+                          <Text style={styles.detailText}>{t('review')}</Text>
                           <ChevronRight size={14} color={colors.mutedForeground} />
                         </View>
                       </TouchableOpacity>
@@ -413,6 +418,7 @@ const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
       height: 40,
       paddingHorizontal: 12,
       borderRadius: radius.md,
+      overflow: 'hidden',
     },
     searchIcon: { marginRight: 8 },
     searchInput: { flex: 1, fontFamily: fonts.mono, fontSize: 12, color: colors.foreground },

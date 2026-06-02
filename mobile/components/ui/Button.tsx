@@ -111,7 +111,7 @@ export default function Button({
             ? colors.primaryForeground
             : colors.primary}
         />
-      ) : (
+      ) : typeof children === 'string' || typeof children === 'number' ? (
         <Text
           style={[
             styles.text,
@@ -124,6 +124,8 @@ export default function Button({
         >
           {children}
         </Text>
+      ) : (
+        children
       )}
     </TouchableOpacity>
   );

@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useWalletStore } from '@/lib/wallet-store';
 import { useThemeStore } from '@/lib/theme-store';
+import { useLanguageStore } from '@/lib/language-store';
 import { useTheme } from '@/hooks/use-theme';
 import { restoreZkLoginSession } from '@/lib/zklogin';
 import { testSuiConnection } from '@/lib/sui-client';
@@ -26,12 +27,14 @@ const queryClient = new QueryClient({
 function RootLayoutInner() {
   const { loadFromStorage, setAddress, disconnect } = useWalletStore();
   const { loadTheme } = useThemeStore();
+  const { loadLanguage } = useLanguageStore();
   const { colors, isDark } = useTheme();
 
   useEffect(() => {
     (async () => {
-      // Tema store'unu yükle (Yerel depolamadan geri yükler)
+      // Tema ve Dil ayarlarını yükle
       await loadTheme();
+      await loadLanguage();
 
       const ok = await testSuiConnection();
       if (!ok) {

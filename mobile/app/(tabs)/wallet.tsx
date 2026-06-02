@@ -16,6 +16,7 @@ import { router } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/hooks/use-translation';
 import AppBackground from '@/components/AppBackground';
 import {
   Send,
@@ -35,6 +36,7 @@ export default function WalletFinancialHubScreen() {
   const { address, balance, isSyncing, fetchBalance, disconnect } = useWalletStore();
   const { contracts, loading } = useContracts(address);
   const { colors, spacing, radius, fonts, shadow } = useTheme();
+  const { t, language } = useTranslation();
 
   const styles = useMemo(
     () => createStyles(colors, spacing, radius, fonts, shadow),
@@ -47,16 +49,19 @@ export default function WalletFinancialHubScreen() {
 
   const handleDisconnect = async () => {
     Alert.alert(
-      'Bağlantıyı Sonlandır',
-      'Sui cüzdanınız ile olan güvenli bağlantıyı kesmek istediğinize emin misiniz?',
+      language === 'tr' ? 'Bağlantıyı Sonlandır' : 'Disconnect',
+      language === 'tr' ? 'Sui cüzdanınız ile olan güvenli bağlantıyı kesmek istediğinize emin misiniz?' : 'Are you sure you want to disconnect your Sui wallet?',
       [
-        { text: 'İptal', style: 'cancel' },
+        { text: language === 'tr' ? 'İptal' : 'Cancel', style: 'cancel' },
         {
-          text: 'Bağlantıyı Kes',
+          text: language === 'tr' ? 'Bağlantıyı Kes' : 'Disconnect',
           style: 'destructive',
           onPress: async () => {
             await disconnect();
-            Alert.alert('Bağlantı Kesildi', 'Cüzdan bağlantısı başarıyla sonlandırıldı.');
+            Alert.alert(
+              language === 'tr' ? 'Bağlantı Kesildi' : 'Disconnected',
+              language === 'tr' ? 'Cüzdan bağlantısı başarıyla sonlandırıldı.' : 'Wallet connection ended successfully.'
+            );
           },
         },
       ]
@@ -83,8 +88,8 @@ export default function WalletFinancialHubScreen() {
             id: `${contract.id.slice(0, 6)}-${i}`,
             contractId: contract.id,
             title: `${contract.title} - ${m.title}`,
-            amount: mistToSui(m.amount),
-            date: formatTimestamp(contract.created_at),
+            amount: mistToSui(m.amount, language),
+            date: formatTimestamp(contract.created_at, language),
             type: isClient ? 'sent' : 'received',
             status: 'released',
           });
@@ -95,8 +100,8 @@ export default function WalletFinancialHubScreen() {
             id: `${contract.id.slice(0, 6)}-${i}`,
             contractId: contract.id,
             title: `${contract.title} - ${m.title}`,
-            amount: mistToSui(m.amount),
-            date: formatTimestamp(contract.created_at),
+            amount: mistToSui(m.amount, language),
+            date: formatTimestamp(contract.created_at, language),
             type: 'locked',
             status: 'locked',
           });
@@ -105,14 +110,17 @@ export default function WalletFinancialHubScreen() {
     });
   }
 
-  const approxUsd = (Number(balance.replace(',', '.')) * 3.5).toLocaleString('tr-TR', {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
-  });
+  const rawUsd = Number(balance.replace(',', '.')) * 3.5;
+  const approxUsd = language === 'tr'
+    ? rawUsd.toFixed(2).replace('.', ',')
+    : rawUsd.toFixed(2);
 
   const handleCopy = () => {
     if (!address) return;
-    Alert.alert('Cüzdan Adresi', 'Genel anahtar adresiniz panoya kopyalandı:\n\n' + address);
+    Alert.alert(
+      language === 'tr' ? 'Cüzdan Adresi' : 'Wallet Address',
+      (language === 'tr' ? 'Genel anahtar adresiniz panoya kopyalandı:\n\n' : 'Public key address copied to clipboard:\n\n') + address
+    );
   };
 
   return (
@@ -126,8 +134,8 @@ export default function WalletFinancialHubScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View style={{ flex: 1, marginRight: 12 }}>
-            <Text style={styles.headerSubtitle} numberOfLines={1}>CÜZDAN & AKILLI GÜVENCE</Text>
-            <Text style={styles.title} numberOfLines={1}>Cüzdanım</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>{t('wallet_title')}</Text>
+            <Text style={styles.title} numberOfLines={1}>{t('wallet_my')}</Text>
           </View>
           <TouchableOpacity
             style={[styles.refreshBtn, isSyncing && styles.refreshBtnSpin]}
@@ -136,7 +144,7 @@ export default function WalletFinancialHubScreen() {
             activeOpacity={0.7}
           >
             <RefreshCw size={14} color={colors.primary} />
-            <Text style={styles.refreshText}>{isSyncing ? 'Güncelleniyor' : 'Güncelle'}</Text>
+            <Text style={styles.refreshText}>{isSyncing ? t('refreshing') : t('refresh')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -151,7 +159,7 @@ export default function WalletFinancialHubScreen() {
               >
                 <Wallet size={12} color={colors.primary} />
                 <Text style={styles.addressText}>
-                  {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : 'Bağlı Değil'}
+                  {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : t('not_connected')}
                 </Text>
                 <Copy size={12} color={colors.mutedForeground} />
               </TouchableOpacity>
@@ -161,7 +169,7 @@ export default function WalletFinancialHubScreen() {
             </View>
 
             <View style={styles.balanceBox}>
-              <Text style={styles.balanceLabel}>TOPLAM KULLANILABİLİR PORTFÖY</Text>
+              <Text style={styles.balanceLabel}>{t('wallet_portfolio')}</Text>
               <Text style={styles.balanceValue}>
                 {balance} <Text style={styles.balanceUnit}>SUI</Text>
               </Text>
@@ -178,7 +186,7 @@ export default function WalletFinancialHubScreen() {
                 <View style={styles.actionIconBox}>
                   <Send size={18} color={colors.primaryForeground} />
                 </View>
-                <Text style={styles.actionLabel}>Gönder</Text>
+                <Text style={styles.actionLabel}>{t('wallet_send')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -189,7 +197,7 @@ export default function WalletFinancialHubScreen() {
                 <View style={[styles.actionIconBox, styles.iconReceive]}>
                   <QrCode size={18} color={colors.primary} />
                 </View>
-                <Text style={styles.actionLabel}>Al</Text>
+                <Text style={styles.actionLabel}>{t('wallet_receive')}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -200,7 +208,7 @@ export default function WalletFinancialHubScreen() {
                 <View style={[styles.actionIconBox, styles.iconReceive]}>
                   <Receipt size={18} color={colors.primary} />
                 </View>
-                <Text style={styles.actionLabel}>Arşiv</Text>
+                <Text style={styles.actionLabel}>{t('nav_archive')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -210,20 +218,20 @@ export default function WalletFinancialHubScreen() {
             <View style={styles.escrowStatCard}>
               <View style={styles.statTop}>
                 <Shield size={14} color={colors.primary} />
-                <Text style={styles.statSub}>GÜVENCE HESABINDA KİLİTLİ</Text>
+                <Text style={styles.statSub}>{t('wallet_locked_escrow')}</Text>
               </View>
               <Text style={[styles.statVal, { color: colors.primary }]}>
-                {mistToSui(totalLocked)} <Text style={styles.statUnit}>SUI</Text>
+                {mistToSui(totalLocked, language)} <Text style={styles.statUnit}>SUI</Text>
               </Text>
             </View>
 
             <View style={styles.escrowStatCard}>
               <View style={styles.statTop}>
                 <ArrowDownLeft size={14} color={colors.emerald} />
-                <Text style={styles.statSub}>ÇÖZÜLEN / ÖDENEN</Text>
+                <Text style={styles.statSub}>{t('wallet_released_paid')}</Text>
               </View>
               <Text style={[styles.statVal, { color: colors.emerald }]}>
-                {mistToSui(totalReceived)} <Text style={styles.statUnit}>SUI</Text>
+                {mistToSui(totalReceived, language)} <Text style={styles.statUnit}>SUI</Text>
               </Text>
             </View>
           </View>
@@ -231,13 +239,13 @@ export default function WalletFinancialHubScreen() {
           {/* ── MUTABAKAT & FİNANSAL HAREKETLER ── */}
           <View style={styles.historyCard}>
             <View style={styles.historyHeader}>
-              <Text style={styles.historyTitle}>MUTABAKAT & FİNANSAL HAREKETLER</Text>
-              <Text style={styles.historySub}>Akıllı Sözleşme Kilitleri & On-Chain Varlık Transferleri</Text>
+              <Text style={styles.historyTitle}>{t('wallet_reconciliation')}</Text>
+              <Text style={styles.historySub}>{t('wallet_sub_reconciliation')}</Text>
             </View>
 
             {recentEscrowTx.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyText}>Cüzdanınızla ilişkilendirilmiş herhangi bir on-chain finansal hareket bulunmuyor.</Text>
+                <Text style={styles.emptyText}>{t('wallet_no_tx')}</Text>
               </View>
             ) : (
               <View style={styles.historyList}>
@@ -272,7 +280,7 @@ export default function WalletFinancialHubScreen() {
                           {tx.title}
                         </Text>
                         <Text style={styles.txDate}>
-                          {tx.date} · {tx.status === 'locked' ? 'Güvenceli Kilit' : 'Serbest Bırakıldı'}
+                          {tx.date} · {tx.status === 'locked' ? t('wallet_escrow_locked') : t('wallet_released')}
                         </Text>
                       </View>
                     </View>
@@ -303,7 +311,7 @@ export default function WalletFinancialHubScreen() {
                 activeOpacity={0.8}
               >
                 <LogOut size={16} color="#ffffff" />
-                <Text style={styles.disconnectText}>Cüzdan Bağlantısını Kes</Text>
+                <Text style={styles.disconnectText}>{t('wallet_disconnect')}</Text>
               </TouchableOpacity>
             </View>
           ) : null}

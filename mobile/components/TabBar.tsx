@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Link, usePathname } from 'expo-router';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/hooks/use-translation';
 
 import {
   LayoutDashboard,
@@ -39,7 +40,20 @@ interface TabBarProps {
 export default function TabBar({ isArbitrator = false }: TabBarProps) {
   const pathname = usePathname();
   const { colors, fonts } = useTheme();
+  const { t, language } = useTranslation();
   const tabs = isArbitrator ? arbitratorTabs : userTabs;
+
+  const getTabLabel = (label: string) => {
+    switch (label) {
+      case 'Ana Sayfa': return t('nav_home');
+      case 'İlanlar': return t('nav_explore');
+      case 'Sözleşmeler': return t('nav_contracts');
+      case 'Cüzdan': return t('nav_wallet');
+      case 'Profil': return t('nav_profile');
+      case 'Uyuşmazlık': return language === 'tr' ? 'Uyuşmazlık' : 'Disputes';
+      default: return label;
+    }
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
@@ -65,7 +79,7 @@ export default function TabBar({ isArbitrator = false }: TabBarProps) {
                   ]}
                   numberOfLines={1}
                 >
-                  {label}
+                  {getTabLabel(label)}
                 </Text>
                 {active && <View style={[styles.indicator, { backgroundColor: colors.primary }]} />}
               </TouchableOpacity>

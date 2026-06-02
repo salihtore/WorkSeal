@@ -20,13 +20,19 @@ import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import { ArrowRight, Search } from 'lucide-react-native';
 import { mistToSui } from '@/types';
+import { useTranslation } from '@/hooks/use-translation';
 
-const TABS = ['En Yeniler', 'Yüksek Bütçeli', 'Düşük Bütçeli'];
+const TABS_CONFIG = [
+  { key: 'newest', labelKey: 'exp_tab_newest' },
+  { key: 'high_budget', labelKey: 'exp_tab_high_budget' },
+  { key: 'low_budget', labelKey: 'exp_tab_low_budget' },
+] as const;
 
 export default function ExploreScreen() {
   const { contracts, loading } = useContracts();
+  const { t, language } = useTranslation();
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState('En Yeniler');
+  const [activeTab, setActiveTab] = useState<'newest' | 'high_budget' | 'low_budget'>('newest');
   const { colors, spacing, radius, fonts } = useTheme();
 
   const styles = useMemo(
@@ -48,14 +54,14 @@ export default function ExploreScreen() {
           c.id.toLowerCase().includes(search.toLowerCase())
       );
 
-    if (activeTab === 'En Yeniler') {
+    if (activeTab === 'newest') {
       return filtered.sort((a, b) => b.created_at - a.created_at);
-    } else if (activeTab === 'Yüksek Bütçeli') {
+    } else if (activeTab === 'high_budget') {
       return filtered.sort((a, b) => {
         const diff = BigInt(b.total_budget) - BigInt(a.total_budget);
         return diff > 0n ? 1 : diff < 0n ? -1 : 0;
       });
-    } else if (activeTab === 'Düşük Bütçeli') {
+    } else if (activeTab === 'low_budget') {
       return filtered.sort((a, b) => {
         const diff = BigInt(a.total_budget) - BigInt(b.total_budget);
         return diff > 0n ? 1 : diff < 0n ? -1 : 0;
@@ -78,14 +84,14 @@ export default function ExploreScreen() {
           <View style={styles.liveBadge}>
             <View style={styles.liveDot} />
             <Text style={styles.liveText}>
-              {loading ? 'SENKRONİZE EDİLİYOR...' : `${openJobs.length} AKTİF İŞ İLANI · CANLI`}
+              {loading ? t('exp_sync') : `${openJobs.length} ${t('exp_active_jobs')}`}
             </Text>
           </View>
           <Text style={styles.title}>
-            Aktif <Text style={styles.titleGradient}>İlanlar</Text>
+            {t('exp_title_1')} <Text style={styles.titleGradient}>{t('exp_title_2')}</Text>
           </Text>
           <Text style={styles.subtitle}>
-            Sui Blockchain üzerinde akıllı sözleşme güvencesiyle fonlanmış, uzman partnerlerini bekleyen kurumsal iş fırsatları.
+            {t('exp_subtitle')}
           </Text>
         </View>
 
@@ -94,17 +100,17 @@ export default function ExploreScreen() {
           <View style={styles.filterBar}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll}>
               <View style={styles.tabsBox}>
-                {TABS.map((tab) => {
-                  const isActive = activeTab === tab;
+                {TABS_CONFIG.map((tab) => {
+                  const isActive = activeTab === tab.key;
                   return (
                     <TouchableOpacity
-                      key={tab}
+                      key={tab.key}
                       style={[styles.tabBtn, isActive && styles.tabBtnActive]}
-                      onPress={() => setActiveTab(tab)}
+                      onPress={() => setActiveTab(tab.key)}
                       activeOpacity={0.7}
                     >
                       <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
-                        {tab}
+                        {t(tab.labelKey as any)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -115,7 +121,7 @@ export default function ExploreScreen() {
             <View style={styles.searchBox}>
               <Search size={14} color={colors.mutedForeground} style={styles.searchIcon} />
               <TextInput
-                placeholder="Pozisyon, yetkinlik veya Protokol ID ile ara..."
+                placeholder={t('exp_search_placeholder')}
                 placeholderTextColor={colors.mutedForeground}
                 value={search}
                 onChangeText={setSearch}
@@ -128,7 +134,7 @@ export default function ExploreScreen() {
           {loading ? (
             <View style={styles.emptyContainer}>
               <ActivityIndicator color={colors.primary} size="large" />
-              <Text style={styles.loadingSub}>BLOCKCHAIN AĞI BAĞLANTISI</Text>
+              <Text style={styles.loadingSub}>{t('exp_loading_sub')}</Text>
             </View>
           ) : openJobs.length > 0 ? (
             <View style={styles.jobsGrid}>
@@ -141,7 +147,7 @@ export default function ExploreScreen() {
                 >
                   <View style={styles.jobTop}>
                     <Text style={styles.jobBudget}>
-                      {mistToSui(job.total_budget)} <Text style={styles.jobUnit}>SUI</Text>
+                      {mistToSui(job.total_budget, language)} <Text style={styles.jobUnit}>SUI</Text>
                     </Text>
                     <ArrowRight size={16} color={colors.primary} />
                   </View>
@@ -149,11 +155,11 @@ export default function ExploreScreen() {
                     {job.title}
                   </Text>
                   <Text style={styles.jobDesc} numberOfLines={2}>
-                    {job.description || 'İş tanımı ve teslimat koşulları belirtilmemiş.'}
+                    {job.description || t('exp_no_desc')}
                   </Text>
                   <View style={styles.jobFooter}>
                     <Text style={styles.jobClient}>
-                      Müşteri Protokol ID: {job.client.slice(0, 12)}...{job.client.slice(-8)}
+                      {t('exp_client_id')}: {job.client.slice(0, 12)}...{job.client.slice(-8)}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -162,9 +168,9 @@ export default function ExploreScreen() {
           ) : (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyIcon}>·</Text>
-              <Text style={styles.emptyText}>Pazar yerinde henüz aktif bir iş ilanı bulunmuyor.</Text>
+              <Text style={styles.emptyText}>{t('exp_no_jobs')}</Text>
               <Button onPress={() => router.push('/contracts/new')} size="sm">
-                Yeni Bir İş Anlaşması Yayınlayın
+                {t('exp_create_btn')}
               </Button>
             </View>
           )}
@@ -233,6 +239,7 @@ const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
       height: 40,
       paddingHorizontal: 12,
       borderRadius: radius.md,
+      overflow: 'hidden',
     },
     searchIcon: { marginRight: 8 },
     searchInput: {

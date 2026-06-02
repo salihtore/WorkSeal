@@ -24,7 +24,11 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     isDark: Appearance.getColorScheme() === 'dark',
 
     setThemeMode: async (mode: ThemeMode) => {
-      await storage.setString('workseal_theme_mode', mode);
+      try {
+        await storage.setString('workseal_theme_mode', mode);
+      } catch (e) {
+        console.warn('[ThemeStore] Failed to save theme mode:', e);
+      }
       const isDark = mode === 'system'
         ? Appearance.getColorScheme() === 'dark'
         : mode === 'dark';

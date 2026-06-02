@@ -20,12 +20,14 @@ import { useTheme } from '@/hooks/use-theme';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import { router } from 'expo-router';
-import { Receipt, Search, Download, Copy, ArrowLeft } from 'lucide-react-native';
+import { Receipt, Search, Download, Copy, ChevronLeft } from 'lucide-react-native';
 import { mistToSui, formatTimestamp } from '@/types';
+import { useTranslation } from '@/hooks/use-translation';
 
 export default function InvoicesScreen() {
   const { address } = useWalletStore();
   const { contracts, loading } = useContracts(address);
+  const { t, language } = useTranslation();
   const [search, setSearch] = useState('');
   const { colors, spacing, radius, fonts } = useTheme();
 
@@ -43,8 +45,8 @@ export default function InvoicesScreen() {
             id: `WSL-${c.id.slice(0, 4)}-${idx + 1}`.toUpperCase(),
             contractId: c.id,
             contractTitle: `${c.title} - ${m.title}`,
-            date: formatTimestamp(c.created_at),
-            amount: `${mistToSui(m.amount)} SUI`,
+            date: formatTimestamp(c.created_at, language),
+            amount: `${mistToSui(m.amount, language)} SUI`,
             status: 'paid',
           }))
       )
@@ -53,10 +55,10 @@ export default function InvoicesScreen() {
           inv.id.includes(search.toUpperCase()) ||
           inv.contractTitle.toLowerCase().includes(search.toLowerCase())
       );
-  }, [contracts, search]);
+  }, [contracts, search, language]);
 
   const handleDownload = (id: string) => {
-    Alert.alert('Fatura Arşivi', `${id} numaralı mutabakat faturası PDF formatında yerel depolamaya aktarılıyor...`);
+    Alert.alert(t('inv_alert_archive'), `${id} ${t('inv_alert_download_desc')}`);
   };
 
   return (
@@ -70,12 +72,14 @@ export default function InvoicesScreen() {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-            <ArrowLeft size={16} color={colors.foreground} />
-            <Text style={styles.backText}>Geri Dön</Text>
+            <View style={styles.backIconBox}>
+              <ChevronLeft size={16} color={colors.foreground} />
+            </View>
+            <Text style={styles.backText}>{t('back')}</Text>
           </TouchableOpacity>
           <View style={{ marginTop: 16 }}>
-            <Text style={styles.headerSubtitle}>KRİPTOGRAFİK ÖDEME & BELGE KANITLARI</Text>
-            <Text style={styles.title}>Arşiv</Text>
+            <Text style={styles.headerSubtitle}>{t('inv_subtitle')}</Text>
+            <Text style={styles.title}>{t('inv_title')}</Text>
           </View>
         </View>
 
@@ -83,13 +87,13 @@ export default function InvoicesScreen() {
           {/* Subtitle & Search Bar */}
           <View style={styles.filterBar}>
             <Text style={styles.subtext}>
-              Sui Blockchain üzerinde mutabakatı ve on-chain transferi başarıyla tamamlanmış sözleşmelere ait doğrulanmış makbuz arşiviniz.
+              {t('inv_subtext')}
             </Text>
 
             <View style={styles.searchBox}>
               <Search size={14} color={colors.mutedForeground} style={styles.searchIcon} />
               <TextInput
-                placeholder="Fatura Numarası veya Başlık ile ara..."
+                placeholder={t('inv_search_placeholder')}
                 placeholderTextColor={colors.mutedForeground}
                 value={search}
                 onChangeText={setSearch}
@@ -102,19 +106,19 @@ export default function InvoicesScreen() {
           {loading ? (
             <View style={styles.emptyContainer}>
               <ActivityIndicator color={colors.primary} size="large" />
-              <Text style={styles.loadingSub}>BELGELER SENKRONİZE EDİLİYOR</Text>
+              <Text style={styles.loadingSub}>{t('inv_sync')}</Text>
             </View>
           ) : invoices.length > 0 ? (
             <View style={styles.tableCard}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View>
                   <View style={styles.tableHead}>
-                    <Text style={[styles.thText, { width: 110 }]}>FATURA NO</Text>
-                    <Text style={[styles.thText, { width: 160 }]}>MUTABAKAT ANLAŞMASI</Text>
-                    <Text style={[styles.thText, { width: 100 }]}>ONAY TARİHİ</Text>
-                    <Text style={[styles.thText, { width: 90, textAlign: 'right' }]}>TUTAR</Text>
-                    <Text style={[styles.thText, { width: 80, textAlign: 'center' }]}>DURUM</Text>
-                    <Text style={[styles.thText, { width: 90, textAlign: 'right' }]}>İŞLEM</Text>
+                    <Text style={[styles.thText, { width: 110 }]}>{t('inv_th_id')}</Text>
+                    <Text style={[styles.thText, { width: 160 }]}>{t('inv_th_title')}</Text>
+                    <Text style={[styles.thText, { width: 100 }]}>{t('inv_th_date')}</Text>
+                    <Text style={[styles.thText, { width: 90, textAlign: 'right' }]}>{t('inv_th_amount')}</Text>
+                    <Text style={[styles.thText, { width: 80, textAlign: 'center' }]}>{t('inv_th_status')}</Text>
+                    <Text style={[styles.thText, { width: 90, textAlign: 'right' }]}>{t('inv_th_action')}</Text>
                   </View>
 
                   {invoices.map((inv) => (
@@ -122,7 +126,7 @@ export default function InvoicesScreen() {
                       <View style={[styles.tdIdBox, { width: 110 }]}>
                         <Receipt size={14} color={colors.mutedForeground} />
                         <Text style={styles.tdId}>{inv.id}</Text>
-                        <TouchableOpacity onPress={() => Alert.alert('Kopyalandı', `${inv.id} kopyalandı.`)} activeOpacity={0.7}>
+                        <TouchableOpacity onPress={() => Alert.alert(t('inv_alert_copied'), `${inv.id} ${t('inv_alert_copied_desc')}`)} activeOpacity={0.7}>
                           <Copy size={12} color={colors.mutedForeground} />
                         </TouchableOpacity>
                       </View>
@@ -133,7 +137,7 @@ export default function InvoicesScreen() {
                       <Text style={[styles.tdAmount, { width: 90 }]}>{inv.amount}</Text>
                       <View style={[styles.tdStatusBox, { width: 80 }]}>
                         <View style={styles.badgePaid}>
-                          <Text style={styles.badgePaidText}>ÖDENDİ</Text>
+                          <Text style={styles.badgePaidText}>{t('inv_badge_paid')}</Text>
                         </View>
                       </View>
                       <View style={[styles.tdActionBox, { width: 90 }]}>
@@ -143,7 +147,7 @@ export default function InvoicesScreen() {
                           activeOpacity={0.7}
                         >
                           <Download size={12} color={colors.primary} />
-                          <Text style={styles.downloadBtnText}>İndir</Text>
+                          <Text style={styles.downloadBtnText}>{t('inv_download')}</Text>
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -154,7 +158,7 @@ export default function InvoicesScreen() {
           ) : (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyIcon}>·</Text>
-              <Text style={styles.emptyText}>Cüzdan adresinizle eşleşen onaylanmış bir ödeme makbuzu veya on-chain fatura kaydı bulunmuyor.</Text>
+              <Text style={styles.emptyText}>{t('inv_empty')}</Text>
             </View>
           )}
         </View>
@@ -175,8 +179,31 @@ const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-    backText: { fontFamily: fonts.sans, fontSize: 13, color: colors.foreground, fontWeight: '700' },
+    backBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      alignSelf: 'flex-start',
+      marginBottom: 12,
+    },
+    backIconBox: {
+      width: 32,
+      height: 32,
+      borderRadius: radius.md,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backText: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.mutedForeground,
+      textTransform: 'uppercase',
+      letterSpacing: 1.5,
+    },
     headerSubtitle: {
       fontFamily: fonts.mono,
       fontSize: 9,
@@ -204,6 +231,7 @@ const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
       height: 40,
       paddingHorizontal: 12,
       borderRadius: radius.md,
+      overflow: 'hidden',
     },
     searchIcon: { marginRight: 8 },
     searchInput: {

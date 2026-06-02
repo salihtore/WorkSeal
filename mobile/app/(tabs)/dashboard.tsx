@@ -15,6 +15,7 @@ import { router } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/hooks/use-translation';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import {
@@ -26,15 +27,20 @@ import {
   Receipt,
   HelpCircle,
 } from 'lucide-react-native';
-import { mistToSui, getStatusLabel, getStatusColor } from '@/types';
-
-const TABS = ['Genel Bakış', 'İlan Havuzu', 'Sözleşmeler'];
+import { mistToSui, getStatusColor, getStatusLabelKey } from '@/types';
 
 export default function DashboardScreen() {
   const { address } = useWalletStore();
   const { contracts, loading } = useContracts(address);
-  const [activeTab, setActiveTab] = useState('Genel Bakış');
+  const [activeTab, setActiveTab] = useState('overview');
   const { colors, spacing, radius, fonts } = useTheme();
+  const { t, language } = useTranslation();
+
+  const TABS = useMemo(() => [
+    { key: 'overview', label: t('db_tab_overview') },
+    { key: 'jobs', label: t('db_tab_jobs') },
+    { key: 'contracts', label: t('db_tab_contracts') },
+  ], [t]);
 
   const styles = useMemo(
     () => createStyles(colors, spacing, radius, fonts),
@@ -65,8 +71,8 @@ export default function DashboardScreen() {
     const escrow = myContracts
       .filter((c) => c.status === 1)
       .reduce((acc, c) => acc + BigInt(c.total_budget), 0n);
-    return { active, disputed, escrow: mistToSui(escrow) };
-  }, [myContracts]);
+    return { active, disputed, escrow: mistToSui(escrow, language) };
+  }, [myContracts, language]);
 
   return (
     <View style={styles.container}>
@@ -88,9 +94,9 @@ export default function DashboardScreen() {
               numberOfLines={1}
               ellipsizeMode="tail"
             >
-              {address ? `${address.slice(0, 8)}...${address.slice(-4)}` : 'BAĞLI DEĞİL'}
+              {address ? `${address.slice(0, 8)}...${address.slice(-4)}` : t('not_connected')}
             </Text>
-            <Text style={styles.title} numberOfLines={1}>Ana Sayfa</Text>
+            <Text style={styles.title} numberOfLines={1}>{t('nav_home')}</Text>
           </TouchableOpacity>
           <Button
             onPress={() => router.push('/contracts/new')}
@@ -98,7 +104,7 @@ export default function DashboardScreen() {
             style={styles.newBtn as any}
           >
             <Plus size={16} color={colors.primaryForeground} />
-            <Text style={styles.newBtnText}>Sözleşme Oluştur</Text>
+            <Text style={styles.newBtnText}>{t('db_create_contract')}</Text>
           </Button>
         </View>
 
@@ -110,7 +116,7 @@ export default function DashboardScreen() {
             activeOpacity={0.7}
           >
             <Receipt size={14} color={colors.primary} />
-            <Text style={styles.quickAccessText}>Belge Arşivi</Text>
+            <Text style={styles.quickAccessText}>{t('db_archive')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.quickAccessBtn}
@@ -118,7 +124,7 @@ export default function DashboardScreen() {
             activeOpacity={0.7}
           >
             <HelpCircle size={14} color={colors.primary} />
-            <Text style={styles.quickAccessText}>Destek Merkezi</Text>
+            <Text style={styles.quickAccessText}>{t('db_support')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -126,15 +132,15 @@ export default function DashboardScreen() {
         <View style={styles.tabsContainer}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {TABS.map((tab) => {
-              const isActive = activeTab === tab;
+              const isActive = activeTab === tab.key;
               return (
                 <TouchableOpacity
-                  key={tab}
+                  key={tab.key}
                   style={[styles.tabBtn, isActive && styles.tabBtnActive]}
-                  onPress={() => setActiveTab(tab)}
+                  onPress={() => setActiveTab(tab.key)}
                 >
                   <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
-                    {tab}
+                    {tab.label}
                   </Text>
                 </TouchableOpacity>
               );
@@ -143,14 +149,14 @@ export default function DashboardScreen() {
         </View>
 
         {/* ── KONSOL ÖZETİ ── */}
-        {activeTab === 'Genel Bakış' && (
+        {activeTab === 'overview' && (
           <View style={styles.section}>
             {/* Stats Grid */}
             <View style={styles.statsGrid}>
               {[
-                { label: 'YÜRÜRLÜKTEKİ İŞLER', value: stats.active.toString(), Icon: Zap, accent: true },
-                { label: 'GÜVENCE FONU (SUI)', value: stats.escrow, Icon: ShieldCheck, accent: false },
-                { label: 'UYUŞMAZLIK DAVALARI', value: stats.disputed.toString(), Icon: AlertTriangle, accent: false },
+                { label: t('db_stat_active'), value: stats.active.toString(), Icon: Zap, accent: true },
+                { label: t('db_stat_escrow'), value: stats.escrow, Icon: ShieldCheck, accent: false },
+                { label: t('db_stat_disputes'), value: stats.disputed.toString(), Icon: AlertTriangle, accent: false },
               ].map(({ label, value, accent }) => (
                 <View key={label} style={styles.statCard}>
                   <Text style={styles.statLabel}>{label}</Text>
@@ -166,12 +172,12 @@ export default function DashboardScreen() {
             {/* Recent Contracts */}
             <View style={styles.tableCard}>
               <View style={styles.tableHeader}>
-                <Text style={styles.tableTitle}>SON GÜVENCELİ İŞLEMLER</Text>
+                <Text style={styles.tableTitle}>{t('db_recent_transactions')}</Text>
                 <TouchableOpacity
                   style={styles.seeAllBtn}
-                  onPress={() => setActiveTab('Güvenceli İşlemler')}
+                  onPress={() => setActiveTab('contracts')}
                 >
-                  <Text style={styles.seeAllText}>Tümü</Text>
+                  <Text style={styles.seeAllText}>{t('all')}</Text>
                   <ArrowRight size={12} color={colors.primary} />
                 </TouchableOpacity>
               </View>
@@ -182,13 +188,13 @@ export default function DashboardScreen() {
                 </View>
               ) : myContracts.length === 0 ? (
                 <View style={styles.emptyContainer}>
-                  <Text style={styles.emptyText}>Aktif veya tamamlanmış herhangi bir akıllı sözleşmeniz bulunmuyor.</Text>
+                  <Text style={styles.emptyText}>{t('empty_contracts')}</Text>
                   <Button
                     onPress={() => router.push('/contracts/new')}
                     size="sm"
                     style={{ marginTop: 16 }}
                   >
-                    İlk Akıllı Anlaşmanızı Başlatın
+                    {t('first_contract_btn')}
                   </Button>
                 </View>
               ) : (
@@ -208,7 +214,7 @@ export default function DashboardScreen() {
                     </View>
                     <View style={styles.rowRight}>
                       <Text style={styles.rowAmount}>
-                        {mistToSui(c.total_budget)} SUI
+                        {mistToSui(c.total_budget, language)} SUI
                       </Text>
                       <View
                         style={[
@@ -226,7 +232,7 @@ export default function DashboardScreen() {
                             { color: getStatusColor(c.status).text, fontFamily: fonts.mono },
                           ]}
                         >
-                          {getStatusLabel(c.status)}
+                          {t(getStatusLabelKey(c.status) as any)}
                         </Text>
                       </View>
                     </View>
@@ -238,7 +244,7 @@ export default function DashboardScreen() {
         )}
 
         {/* ── İŞ FIRSATLARI ── */}
-        {activeTab === 'İlan Havuzu' && (
+        {activeTab === 'jobs' && (
           <View style={styles.section}>
             {loading ? (
               <View style={styles.emptyContainer}>
@@ -246,7 +252,7 @@ export default function DashboardScreen() {
               </View>
             ) : openJobs.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyText}>Pazar yerinde henüz açık ilan bulunmuyor.</Text>
+                <Text style={styles.emptyText}>{t('db_no_jobs')}</Text>
               </View>
             ) : (
               <View style={styles.marketplaceGrid}>
@@ -258,7 +264,7 @@ export default function DashboardScreen() {
                   >
                     <View style={styles.jobHeader}>
                       <Text style={styles.jobBudget}>
-                        {mistToSui(job.total_budget)} SUI
+                        {mistToSui(job.total_budget, language)} SUI
                       </Text>
                       <ArrowRight size={16} color={colors.mutedForeground} />
                     </View>
@@ -266,7 +272,7 @@ export default function DashboardScreen() {
                       {job.title}
                     </Text>
                     <Text style={styles.jobDesc} numberOfLines={2}>
-                      {job.description || 'İş tanımı ve teslimat detayları belirtilmemiş.'}
+                      {job.description || t('exp_no_desc')}
                     </Text>
                     <Text style={styles.jobClient}>
                       {job.client.slice(0, 10)}...
@@ -278,7 +284,7 @@ export default function DashboardScreen() {
                   style={styles.moreCard}
                   onPress={() => router.push('/(tabs)/explore')}
                 >
-                  <Text style={styles.moreText}>Tüm Açık İlanları Keşfet</Text>
+                  <Text style={styles.moreText}>{t('db_all_jobs')}</Text>
                   <ArrowRight size={16} color={colors.mutedForeground} />
                 </TouchableOpacity>
               </View>
@@ -287,7 +293,7 @@ export default function DashboardScreen() {
         )}
 
         {/* ── GÜVENCELİ İŞLEMLER ── */}
-        {activeTab === 'Sözleşmeler' && (
+        {activeTab === 'contracts' && (
           <View style={styles.section}>
             <View style={styles.tableCard}>
               {loading ? (
@@ -296,13 +302,13 @@ export default function DashboardScreen() {
                 </View>
               ) : myContracts.length === 0 ? (
                 <View style={styles.emptyContainer}>
-                  <Text style={styles.emptyText}>Henüz dahil olduğunuz bir sözleşme kaydı bulunmuyor.</Text>
+                  <Text style={styles.emptyText}>{t('db_no_contracts')}</Text>
                   <Button
                     onPress={() => router.push('/contracts/new')}
                     size="sm"
                     style={{ marginTop: 16 }}
                   >
-                    İlk Akıllı Anlaşmanızı Başlatın
+                    {t('first_contract_btn')}
                   </Button>
                 </View>
               ) : (
@@ -322,11 +328,11 @@ export default function DashboardScreen() {
                     </View>
                     <View style={styles.rowRight}>
                       <Text style={styles.rowAmount}>
-                        {mistToSui(c.total_budget)} SUI
+                        {mistToSui(c.total_budget, language)} SUI
                       </Text>
                       <View style={[styles.badge, { borderRadius: radius.xs }]}>
                         <Text style={[styles.badgeText, { fontFamily: fonts.mono, color: colors.foreground }]}>
-                          {getStatusLabel(c.status)}
+                          {t(getStatusLabelKey(c.status) as any)}
                         </Text>
                       </View>
                       <ArrowRight size={14} color={colors.mutedForeground} />
@@ -384,6 +390,7 @@ const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
       fontFamily: fonts.sans,
       fontSize: 12,
       fontWeight: '700',
+      color: colors.primaryForeground,
     },
     quickAccessBar: {
       flexDirection: 'row',

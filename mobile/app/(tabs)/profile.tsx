@@ -27,10 +27,12 @@ import {
   Moon,
   Monitor,
   HelpCircle,
+  Globe,
 } from 'lucide-react-native';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/hooks/use-translation';
 import AppBackground from '@/components/AppBackground';
 import Input, { Textarea } from '@/components/ui/Input';
 import { mistToSui, ContractStatus } from '@/types';
@@ -42,6 +44,7 @@ export default function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ name: 'Salih Töre', bio: 'Senior Blockchain & Mobile Frontend Engineer. Building premium decentralized solutions on Sui network.', title: 'Lead Architect' });
   const { colors, spacing, radius, fonts, themeMode, setThemeMode } = useTheme();
+  const { t, language, setLanguage } = useTranslation();
 
   const styles = useMemo(
     () => createStyles(colors, spacing, radius, fonts),
@@ -68,8 +71,8 @@ export default function ProfileScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.headerLabel}>PROFESYONEL KİMLİK & YETKİLENDİRME</Text>
-            <Text style={styles.title}>Profil</Text>
+            <Text style={styles.headerLabel}>{t('prof_header_label')}</Text>
+            <Text style={styles.title}>{t('prof_title')}</Text>
           </View>
           <View style={styles.headerActions}>
             <TouchableOpacity
@@ -78,7 +81,7 @@ export default function ProfileScreen() {
               activeOpacity={0.7}
             >
               <Text style={[styles.editBtnText, editing && styles.editBtnTextActive]}>
-                {editing ? 'Kaydet' : 'Düzenle'}
+                {editing ? t('prof_save') : t('prof_edit_btn')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -110,20 +113,20 @@ export default function ProfileScreen() {
               <Input
                 value={form.name}
                 onChangeText={(v) => setForm((p) => ({ ...p, name: v }))}
-                placeholder="Adın Soyadın"
+                placeholder={t('prof_placeholder_name')}
                 style={styles.centeredInput as any}
               />
               <Input
                 value={form.title}
                 onChangeText={(v) => setForm((p) => ({ ...p, title: v }))}
-                placeholder="Unvan (örn. Developer)"
+                placeholder={t('prof_placeholder_title')}
                 style={styles.centeredInput as any}
               />
             </View>
           ) : (
             <View style={styles.nameContainer}>
               <Text style={styles.nameText}>
-                {isAnonymous ? 'Anonim Kullanıcı' : form.name || 'İsim Eklenmedi'}
+                {isAnonymous ? t('prof_anonymous_user') : form.name || t('prof_no_name')}
               </Text>
               {!isAnonymous && form.title && (
                 <View style={styles.titleBadge}>
@@ -142,11 +145,11 @@ export default function ProfileScreen() {
             <View style={styles.walletInfo}>
               <Wallet size={12} color={colors.primary} />
               <View>
-                <Text style={styles.walletLabel}>CÜZDAN PROTOKOLÜ</Text>
+                <Text style={styles.walletLabel}>{t('prof_wallet_protocol')}</Text>
                 <Text style={styles.walletAddress}>
                   {address
                     ? `${address.slice(0, 8)}...${address.slice(-6)}`
-                    : 'Bağlı Değil'}
+                    : t('not_connected')}
                 </Text>
               </View>
             </View>
@@ -164,8 +167,8 @@ export default function ProfileScreen() {
             <View style={styles.walletInfo}>
               <Receipt size={12} color={colors.emerald} />
               <View>
-                <Text style={styles.walletLabel}>BELGE ARŞİVİ</Text>
-                <Text style={styles.walletAddress}>Mali Makbuzlar & Faturalar</Text>
+                <Text style={styles.walletLabel}>{t('prof_document_archive')}</Text>
+                <Text style={styles.walletAddress}>{t('prof_doc_sub')}</Text>
               </View>
             </View>
             <ExternalLink size={14} color={colors.mutedForeground} />
@@ -180,8 +183,8 @@ export default function ProfileScreen() {
             <View style={styles.walletInfo}>
               <HelpCircle size={12} color={colors.primary} />
               <View>
-                <Text style={styles.walletLabel}>DESTEK MERKEZİ</Text>
-                <Text style={styles.walletAddress}>SSS, Talep Bildirimi & Yardım</Text>
+                <Text style={styles.walletLabel}>{t('prof_support_center')}</Text>
+                <Text style={styles.walletAddress}>{t('prof_support_sub')}</Text>
               </View>
             </View>
             <ExternalLink size={14} color={colors.mutedForeground} />
@@ -190,16 +193,16 @@ export default function ProfileScreen() {
           {/* Stats */}
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
-              <Text style={styles.statLabel}>Tamamlanan İş</Text>
+              <Text style={styles.statLabel}>{t('prof_successful_jobs')}</Text>
               <Text style={styles.statValue}>
                 {loading ? '—' : successfulJobs}
               </Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statItem}>
-              <Text style={styles.statLabel}>Hakediş Toplamı (SUI)</Text>
+              <Text style={styles.statLabel}>{t('prof_earnings')}</Text>
               <Text style={[styles.statValue, styles.statValueAccent]}>
-                {loading ? '—' : mistToSui(totalEarned)}
+                {loading ? '—' : mistToSui(totalEarned, language)}
               </Text>
             </View>
           </View>
@@ -213,7 +216,7 @@ export default function ProfileScreen() {
                 <Eye size={16} color={colors.primary} />
               )}
               <Text style={styles.anonymousLabel}>
-                {isAnonymous ? 'Anonim Kimlik' : 'Açık Profesyonel Kimlik'}
+                {isAnonymous ? t('prof_anonymous') : t('prof_public')}
               </Text>
             </View>
             <TouchableOpacity
@@ -234,13 +237,13 @@ export default function ProfileScreen() {
         {/* ── TEMA SEÇİM MODÜLÜ (NEW & HIGH UX) ── */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            <Monitor size={13} color={colors.primary} /> ARAYÜZ TEMA AYARLARI
+            <Monitor size={13} color={colors.primary} /> {t('prof_theme_title')}
           </Text>
           <View style={styles.themeSelectorContainer}>
             {[
-              { mode: 'system', label: 'Sistem Varsayılanı', Icon: Monitor },
-              { mode: 'light', label: 'Aydınlık Tema', Icon: Sun },
-              { mode: 'dark', label: 'Karanlık Tema', Icon: Moon },
+              { mode: 'system', label: t('prof_theme_system'), Icon: Monitor },
+              { mode: 'light', label: t('prof_theme_light'), Icon: Sun },
+              { mode: 'dark', label: t('prof_theme_dark'), Icon: Moon },
             ].map(({ mode, label, Icon }) => {
               const isActive = themeMode === mode;
               return (
@@ -269,23 +272,56 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* ── DİL SEÇİM MODÜLÜ (NEW & HIGH UX) ── */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            <Globe size={13} color={colors.primary} /> {t('prof_lang_title')}
+          </Text>
+          <View style={styles.themeSelectorContainer}>
+            {[
+              { lang: 'tr', label: 'Türkçe (TR)' },
+              { lang: 'en', label: 'English (EN)' },
+            ].map(({ lang, label }) => {
+              const isActive = language === lang;
+              return (
+                <TouchableOpacity
+                  key={lang}
+                  style={[
+                    styles.themeBtn,
+                    isActive && styles.themeBtnActive,
+                  ]}
+                  onPress={() => setLanguage(lang as any)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[
+                    styles.themeBtnText,
+                    isActive && styles.themeBtnTextActive,
+                  ]}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
         {/* Bio */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            <User size={13} color={colors.primary} /> PROFESYONEL ÖZGEÇMİŞ
+            <User size={13} color={colors.primary} /> {t('prof_bio_title')}
           </Text>
           {editing && !isAnonymous ? (
             <Textarea
               value={form.bio}
               onChangeText={(v) => setForm((p) => ({ ...p, bio: v }))}
-              placeholder="Kendinizden, uzmanlık alanlarınızdan ve deneyimlerinizden bahsedin..."
+              placeholder={t('prof_placeholder_bio')}
               rows={4}
             />
           ) : (
             <Text style={styles.bioText}>
               {isAnonymous
-                ? 'Kullanıcı anonim kalmayı tercih etmiştir.'
-                : form.bio || 'Profesyonel özgeçmişiniz ve uzmanlık alanlarınız hakkında henüz bilgi girilmedi.'}
+                ? t('prof_bio_anonymous')
+                : form.bio || t('prof_bio_empty')}
             </Text>
           )}
         </View>
@@ -293,7 +329,7 @@ export default function ProfileScreen() {
         {/* Achievements */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            <Trophy size={13} color={colors.primary} /> ON-CHAIN HAK EDİŞLER & SERTİFİKALAR
+            <Trophy size={13} color={colors.primary} /> {t('prof_achieve_title')}
           </Text>
           <View style={styles.achievementBox}>
             {successfulJobs > 0 ? (
@@ -301,9 +337,9 @@ export default function ProfileScreen() {
                 <View style={styles.trophyIcon}>
                   <Trophy size={24} color={colors.primary} />
                 </View>
-                <Text style={styles.achievementTitle}>Güvenilir Uzman Sınıfı</Text>
+                <Text style={styles.achievementTitle}>{t('prof_achieve_tier')}</Text>
                 <Text style={styles.achievementDesc}>
-                  {successfulJobs} adet akıllı sözleşme projesini uyuşmazlıksız ve başarıyla teslim ettiniz.
+                  {successfulJobs} {t('prof_achieve_desc')}
                 </Text>
               </>
             ) : (
@@ -312,7 +348,7 @@ export default function ProfileScreen() {
                   <Trophy size={24} color={colors.mutedForeground} />
                 </View>
                 <Text style={styles.achievementDescEmpty}>
-                  Henüz tamamlanmış ve blokzincire işlenmiş bir başarı veya hak ediş sertifikanız bulunmuyor.
+                  {t('prof_achieve_empty')}
                 </Text>
               </>
             )}
@@ -323,10 +359,10 @@ export default function ProfileScreen() {
         {isArbitrator && (
           <View style={[styles.section, styles.adminSection]}>
             <Text style={[styles.sectionTitle, styles.adminTitle]}>
-              <Shield size={13} color={colors.primary} /> SİSTEM YÖNETİCİSİ YETKİLERİ
+              <Shield size={13} color={colors.primary} /> {t('prof_admin_title')}
             </Text>
             <Text style={styles.adminDesc}>
-              Sistem yöneticisi yetkisine sahip cüzdan adresinizle on-chain uyuşmazlık hakemleri tanımlayabilir ve denetleyebilirsiniz.
+              {t('prof_admin_desc')}
             </Text>
           </View>
         )}

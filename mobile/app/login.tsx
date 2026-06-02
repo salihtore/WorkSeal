@@ -18,18 +18,20 @@ import {
 } from '@/lib/zklogin';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useTheme } from '@/hooks/use-theme';
+import { useTranslation } from '@/hooks/use-translation';
 
 WebBrowser.maybeCompleteAuthSession();
 
 const features = [
-  { num: '01', title: 'Akıllı Mutabakat', desc: 'Blokzincire kazınmış, değiştirilemez sözleşmeler.', Icon: FileText },
-  { num: '02', title: 'Güvenceli Escrow', desc: 'Ödemeler iş onaylanana kadar Sui ağında korunur.', Icon: Shield },
-  { num: '03', title: 'Şeffaf İş Akışı', desc: 'Tüm aşamalar ve teslimatlar on-chain olarak belgelenir.', Icon: Zap },
-  { num: '04', title: 'Anlık Hak Ediş', desc: 'İş onayı ile birlikte fonlar anında cüzdana aktarılır.', Icon: Lock },
+  { num: '01', titleKey: 'login_feat_title_1', descKey: 'login_feat_desc_1', Icon: FileText },
+  { num: '02', titleKey: 'login_feat_title_2', descKey: 'login_feat_desc_2', Icon: Shield },
+  { num: '03', titleKey: 'login_feat_title_3', descKey: 'login_feat_desc_3', Icon: Zap },
+  { num: '04', titleKey: 'login_feat_title_4', descKey: 'login_feat_desc_4', Icon: Lock },
 ];
 
 export default function LoginScreen() {
   const rootNavigationState = useRootNavigationState();
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState<string>('');
@@ -64,13 +66,13 @@ export default function LoginScreen() {
       })
       .catch((e) => {
         console.error('[Login] Nonce hazırlama hatası:', e);
-        setError('Ağ hatası: Sui Testnet ağına bağlanılamadı.');
+        setError(t('login_err_net'));
       });
-  }, []);
+  }, [t]);
 
   const handleLogin = async () => {
     if (!nonce || !preparedRef.current) {
-      setError('Kriptografik anahtarlar hazırlanıyor, lütfen bekleyin...');
+      setError(t('login_err_keys'));
       return;
     }
 
@@ -99,17 +101,17 @@ export default function LoginScreen() {
             await setAddress(address);
             router.replace('/(tabs)/dashboard');
           } else {
-            setError('Yetkilendirme sunucusundan id_token alınamadı.');
+            setError(t('login_err_token'));
           }
         } else {
-          setError('Sunucu yanıt biçimi geçersiz.');
+          setError(t('login_err_format'));
         }
       } else {
-        setError(result.type === 'cancel' ? 'Giriş işlemi iptal edildi.' : 'Giriş başarısız.');
+        setError(result.type === 'cancel' ? t('login_err_cancel') : t('login_err_fail'));
       }
     } catch (e: any) {
       console.error('[Login] OAuth Hatası:', e);
-      setError(e.message || 'Yetkilendirme sırasında bir hata oluştu.');
+      setError(e.message || t('login_err_generic'));
     } finally {
       setIsLoading(false);
     }
@@ -132,18 +134,18 @@ export default function LoginScreen() {
           </Text>
           <View style={styles.liveDot}>
             <View style={styles.dot} />
-            <Text style={styles.liveText}>Sui Testnet · Aktif</Text>
+            <Text style={styles.liveText}>{t('login_network_active')}</Text>
           </View>
         </View>
 
         {/* Hero */}
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>
-            Freelance projelerinizi{'\n'}
-            <Text style={styles.heroTitleAccent}>güvenceye alın.</Text>
+            {t('login_hero_title_1')}{'\n'}
+            <Text style={styles.heroTitleAccent}>{t('login_hero_title_2')}</Text>
           </Text>
           <Text style={styles.heroSub}>
-            Sui Blockchain altyapısı üzerinde sıfır-bilgi kanıtı (zkLogin) korumalı cüzdan entegrasyonu, otomatik akıllı hak ediş sistemleri.
+            {t('login_hero_subtitle')}
           </Text>
         </View>
 
@@ -157,24 +159,24 @@ export default function LoginScreen() {
           {isLoading ? (
             <>
               <ActivityIndicator color={colors.primaryForeground} size="small" />
-              <Text style={styles.buttonText}>Proof Oluşturuluyor...</Text>
+              <Text style={styles.buttonText}>{t('login_btn_proof')}</Text>
             </>
           ) : !nonce ? (
             <>
               <ActivityIndicator color={colors.primaryForeground} size="small" />
-              <Text style={styles.buttonText}>Oturum Hazırlanıyor...</Text>
+              <Text style={styles.buttonText}>{t('login_btn_preparing')}</Text>
             </>
           ) : (
             <>
               <Text style={styles.googleIcon}>G</Text>
-              <Text style={styles.buttonText}>Google ile Güvenli Giriş</Text>
+              <Text style={styles.buttonText}>{t('login_btn_google')}</Text>
             </>
           )}
         </TouchableOpacity>
 
         {isLoading && (
           <Text style={styles.hint}>
-            Sıfır-Bilgi Kanıtı (Zero-Knowledge Proof) arka planda güvenle üretiliyor...
+            {t('login_zk_hint')}
           </Text>
         )}
 
@@ -192,13 +194,13 @@ export default function LoginScreen() {
 
         {/* Özellikler */}
         <View style={styles.featuresSection}>
-          <Text style={styles.sectionLabel}>NASIL ÇALIŞIR</Text>
+          <Text style={styles.sectionLabel}>{t('login_how_it_works')}</Text>
           <Text style={styles.sectionTitle}>
-            Kusursuz ve Şeffaf{'\n'}
-            <Text style={styles.sectionTitleMuted}>güvence protokolü.</Text>
+            {t('login_process_title_1')}{'\n'}
+            <Text style={styles.sectionTitleMuted}>{t('login_process_title_2')}</Text>
           </Text>
           <View style={styles.featuresGrid}>
-            {features.map(({ num, title, desc, Icon }) => (
+            {features.map(({ num, titleKey, descKey, Icon }) => (
               <View key={num} style={styles.featureCard}>
                 <Text style={styles.featureNum}>{num}</Text>
                 <Icon
@@ -206,8 +208,8 @@ export default function LoginScreen() {
                   color={colors.primary}
                   style={{ marginTop: 8, marginBottom: 6 }}
                 />
-                <Text style={styles.featureTitle}>{title}</Text>
-                <Text style={styles.featureDesc}>{desc}</Text>
+                <Text style={styles.featureTitle}>{t(titleKey as any)}</Text>
+                <Text style={styles.featureDesc}>{t(descKey as any)}</Text>
               </View>
             ))}
           </View>

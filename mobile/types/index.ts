@@ -206,9 +206,24 @@ export interface MilestoneSummary {
 
 export const MIST_PER_SUI = BigInt(1_000_000_000);
 
-export function mistToSui(mist: bigint | string | number): string {
+export function mistToSui(mist: bigint | string | number, lang: 'tr' | 'en' = 'tr'): string {
   const sui = Number(mist) / Number(MIST_PER_SUI);
-  return sui.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  const formatted = sui.toFixed(2);
+  let [integerPart, decimalPart] = formatted.split('.');
+  
+  const thousandSeparator = lang === 'tr' ? '.' : ',';
+  const decimalSeparator = lang === 'tr' ? ',' : '.';
+  
+  integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, thousandSeparator);
+  
+  while (decimalPart && decimalPart.endsWith('0')) {
+    decimalPart = decimalPart.slice(0, -1);
+  }
+  
+  if (decimalPart) {
+    return `${integerPart}${decimalSeparator}${decimalPart}`;
+  }
+  return integerPart;
 }
 
 export function suiToMist(sui: number): bigint {
@@ -219,22 +234,29 @@ export function formatAddress(address: string): string {
   return `${address.slice(0, 6)}...${address.slice(-4)}`;
 }
 
-export function formatTimestamp(ms: number): string {
-  return new Date(ms).toLocaleDateString('tr-TR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+export function formatTimestamp(ms: number, lang: 'tr' | 'en' = 'tr'): string {
+  const date = new Date(ms);
+  const day = String(date.getDate()).padStart(2, '0');
+  const year = date.getFullYear();
+  
+  const trMonths = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const enMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  
+  const month = lang === 'tr' ? trMonths[date.getMonth()] : enMonths[date.getMonth()];
+  return `${day} ${month} ${year}`;
 }
 
-export function formatTimestampFull(ms: number): string {
-  return new Date(ms).toLocaleString('tr-TR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+export function formatTimestampFull(ms: number, lang: 'tr' | 'en' = 'tr'): string {
+  const date = new Date(ms);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  
+  return lang === 'tr'
+    ? `${day}.${month}.${year} ${hours}:${minutes}`
+    : `${month}/${day}/${year} ${hours}:${minutes}`;
 }
 
 export function getStatusLabel(status: ContractStatus): string {
@@ -247,6 +269,18 @@ export function getStatusLabel(status: ContractStatus): string {
     default: return 'Bilinmiyor';
   }
 }
+
+export function getStatusLabelKey(status: ContractStatus): string {
+  switch (status) {
+    case ContractStatus.Created: return 'status_created';
+    case ContractStatus.Active: return 'status_active';
+    case ContractStatus.Completed: return 'status_completed';
+    case ContractStatus.Disputed: return 'status_disputed';
+    case ContractStatus.Cancelled: return 'status_cancelled';
+    default: return 'status_unknown';
+  }
+}
+
 
 export function getStatusColor(status: ContractStatus): {
   bg: string;

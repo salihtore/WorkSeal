@@ -21,7 +21,7 @@ import { useTheme } from '@/hooks/use-theme';
 import AppBackground from '@/components/AppBackground';
 import Button from '@/components/ui/Button';
 import {
-  ArrowLeft,
+  ChevronLeft,
   HelpCircle,
   ChevronDown,
   ChevronUp,
@@ -30,10 +30,7 @@ import {
   Zap,
 } from 'lucide-react-native';
 
-// Enable layout animation on Android
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
+import { useTranslation } from '@/hooks/use-translation';
 
 interface FAQItem {
   q: string;
@@ -41,34 +38,40 @@ interface FAQItem {
   icon: React.ElementType;
 }
 
-const FAQS: FAQItem[] = [
-  {
-    q: 'WorkSeal güvence escrow havuzu nedir?',
-    a: 'Müşteri işi başlattığında, belirlenen bütçe Sui Blockchain ağı üzerindeki güvenli bir akıllı sözleşmede kilitlenir. Proje teslim edilip müşteri onay verdiğinde fonlar otomatik olarak uzmanın cüzdanına aktarılır.',
-    icon: Shield,
-  },
-  {
-    q: 'Uyuşmazlık (Dispute) durumunda ne olur?',
-    a: 'Eğer teslim edilen iş üzerinde mutabakata varılamazsa, taraflardan biri uyuşmazlık davası açabilir. Bu durumda sözleşme kilitlenir ve WorkSeal havuzundaki bağımsız hakemler kanıtları on-chain olarak inceleyip nihai kararı verir.',
-    icon: HelpCircle,
-  },
-  {
-    q: 'ZkLogin kullanarak giriş yapmanın avantajları nedir?',
-    a: 'WorkSeal, Zero-Knowledge Proof (Sıfır-Bilgi Kanıtı) kullanarak Google hesabınızla şifre veya kelime grupları (seed phrases) olmadan, tamamen güvenli bir blokzincir cüzdanı oluşturmanızı sağlar. Kimliğiniz gizli kalır.',
-    icon: Zap,
-  },
-  {
-    q: 'İşlemler için gaz ücreti (Gas Fee) öder miyim?',
-    a: 'Evet, Sui ağındaki her akıllı sözleşme işlemi için çok küçük miktarda (0.01 SUI\'den az) MIST gaz ücreti ödenir. Cüzdanınızda yeterli bakiye bulunduğundan emin olun.',
-    icon: Headphones,
-  },
-];
+// Enable layout animation on Android
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 export default function SupportCenterScreen() {
   const { colors, spacing, radius, fonts } = useTheme();
+  const { t, language } = useTranslation();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketBody, setTicketBody] = useState('');
+
+  const FAQS: FAQItem[] = useMemo(() => [
+    {
+      q: t('faq_q1'),
+      a: t('faq_a1'),
+      icon: Shield,
+    },
+    {
+      q: t('faq_q2'),
+      a: t('faq_a2'),
+      icon: HelpCircle,
+    },
+    {
+      q: t('faq_q3'),
+      a: t('faq_a3'),
+      icon: Zap,
+    },
+    {
+      q: t('faq_q4'),
+      a: t('faq_a4'),
+      icon: Headphones,
+    },
+  ], [t]);
 
   const styles = useMemo(
     () => createStyles(colors, spacing, radius, fonts),
@@ -82,13 +85,18 @@ export default function SupportCenterScreen() {
 
   const handleSubmitTicket = () => {
     if (!ticketSubject.trim() || !ticketBody.trim()) {
-      Alert.alert('Eksik Bilgi', 'Lütfen destek talebi başlığı ve detaylı açıklama girin.');
+      Alert.alert(
+        language === 'tr' ? 'Eksik Bilgi' : 'Missing Information',
+        language === 'tr' ? 'Lütfen destek talebi başlığı ve detaylı açıklama girin.' : 'Please enter a support ticket subject and detailed description.'
+      );
       return;
     }
     Alert.alert(
-      'Talep Gönderildi',
-      'Destek talebiniz ve cüzdan imzanız başarıyla uyuşmazlık hakemleri havuzuna iletilmiştir. Talep Kodu: #WSL-SUP-' + Math.floor(1000 + Math.random() * 9000),
-      [{ text: 'Tamam' }]
+      language === 'tr' ? 'Talep Gönderildi' : 'Ticket Submitted',
+      language === 'tr'
+        ? 'Destek talebiniz ve cüzdan imzanız başarıyla uyuşmazlık hakemleri havuzuna iletilmiştir. Talep Kodu: #WSL-SUP-' + Math.floor(1000 + Math.random() * 9000)
+        : 'Your support ticket and wallet signature have been successfully sent to the arbitration pool. Ticket Code: #WSL-SUP-' + Math.floor(1000 + Math.random() * 9000),
+      [{ text: language === 'tr' ? 'Tamam' : 'OK' }]
     );
     setTicketSubject('');
     setTicketBody('');
@@ -105,19 +113,21 @@ export default function SupportCenterScreen() {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-            <ArrowLeft size={16} color={colors.foreground} />
-            <Text style={styles.backText}>Geri Dön</Text>
+            <View style={styles.backIconBox}>
+              <ChevronLeft size={16} color={colors.foreground} />
+            </View>
+            <Text style={styles.backText}>{t('back')}</Text>
           </TouchableOpacity>
           <View style={{ marginTop: 16 }}>
-            <Text style={styles.headerSubtitle}>AKTİF ÇÖZÜM & YARDIM ORTAKLIĞI</Text>
-            <Text style={styles.title}>Destek Merkezi</Text>
+            <Text style={styles.headerSubtitle}>{t('sup_subtitle')}</Text>
+            <Text style={styles.title}>{t('sup_title')}</Text>
           </View>
         </View>
 
         <View style={styles.section}>
           {/* FAQ Accordion */}
           <View style={styles.card}>
-            <Text style={styles.sectionHeaderTitle}>SIKÇA SORULAN SORULAR</Text>
+            <Text style={styles.sectionHeaderTitle}>{t('sup_faq')}</Text>
             <View style={{ gap: 12, marginTop: 12 }}>
               {FAQS.map((faq, index) => {
                 const isOpen = openFaq === index;
@@ -153,21 +163,21 @@ export default function SupportCenterScreen() {
 
           {/* Contact Support Ticket Form */}
           <View style={styles.card}>
-            <Text style={styles.sectionHeaderTitle}>DESTEK TALEBİ OLUŞTUR</Text>
-            <Text style={styles.cardSub}>Sorun giderilemedi mi? Sui imzanızı ekleyerek doğrudan teknik hakem heyetine bilet gönderin.</Text>
+            <Text style={styles.sectionHeaderTitle}>{t('sup_create_ticket')}</Text>
+            <Text style={styles.cardSub}>{t('sup_ticket_desc')}</Text>
 
             <View style={styles.form}>
               <TextInput
                 value={ticketSubject}
                 onChangeText={setTicketSubject}
-                placeholder="Talep Konusu veya Başlığı"
+                placeholder={t('sup_subject_placeholder')}
                 placeholderTextColor={colors.mutedForeground}
                 style={styles.input}
               />
               <TextInput
                 value={ticketBody}
                 onChangeText={setTicketBody}
-                placeholder="Lütfen yaşadığınız teknik aksaklığı, sözleşme ID numarasını ve detayları açıklayın..."
+                placeholder={t('sup_body_placeholder')}
                 placeholderTextColor={colors.mutedForeground}
                 multiline
                 numberOfLines={4}
@@ -180,7 +190,7 @@ export default function SupportCenterScreen() {
                 fullWidth
                 style={{ marginTop: 8 }}
               >
-                Destek Talebini İmzala & İlet
+                {t('sup_submit_btn')}
               </Button>
             </View>
           </View>
@@ -202,8 +212,31 @@ const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-    backText: { fontFamily: fonts.sans, fontSize: 13, color: colors.foreground, fontWeight: '700' },
+    backBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      alignSelf: 'flex-start',
+      marginBottom: 12,
+    },
+    backIconBox: {
+      width: 32,
+      height: 32,
+      borderRadius: radius.md,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backText: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.mutedForeground,
+      textTransform: 'uppercase',
+      letterSpacing: 1.5,
+    },
     headerSubtitle: {
       fontFamily: fonts.mono,
       fontSize: 9,
