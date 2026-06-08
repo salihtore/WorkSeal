@@ -2,7 +2,7 @@
 
 # WorkSeal
 
-**Sui Blockchain Üzerinde Merkezi Olmayan Freelance İş Yönetimi**
+**Decentralized Freelance Work Management on the Sui Blockchain**
 
 [![Sui Network](https://img.shields.io/badge/Network-Sui%20Testnet-4FC3F7?style=flat-square&logo=sui)](https://sui.io)
 [![Move](https://img.shields.io/badge/Smart%20Contract-Move-blue?style=flat-square)](https://move-language.github.io/move/)
@@ -10,240 +10,240 @@
 [![Expo](https://img.shields.io/badge/Mobile-Expo%20~54-000020?style=flat-square&logo=expo)](https://expo.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
-[Uygulamayı Dene](#) · [Belgelere Git](#mimari) · [Hata Bildir](https://github.com/salihtore/WorkSeal/issues)
+[Try the App](#) · [View Docs](#architecture) · [Report a Bug](https://github.com/salihtore/WorkSeal/issues)
 
 </div>
 
 ---
 
-## 📋 İçindekiler
+## 📋 Table of Contents
 
-- [Proje Hakkında](#-proje-hakkında)
-- [Özellikler](#-özellikler)
-- [Mimari](#-mimari)
-- [Teknoloji Yığını](#-teknoloji-yığını)
-- [Akıllı Sözleşme](#-akıllı-sözleşme)
+- [About the Project](#-about-the-project)
+- [Features](#-features)
+- [Architecture](#-architecture)
+- [Tech Stack](#-tech-stack)
+- [Smart Contract](#-smart-contract)
 - [Frontend](#-frontend)
-- [Mobil Uygulama](#-mobil-uygulama)
-- [Kurulum](#-kurulum)
-- [Kullanım](#-kullanım)
-- [Güvenlik](#-güvenlik)
-- [Lisans](#-lisans)
+- [Mobile App](#-mobile-app)
+- [Installation](#-installation)
+- [Usage](#-usage)
+- [Security](#-security)
+- [License](#-license)
 
 ---
 
-## 🚀 Proje Hakkında
+## 🚀 About the Project
 
-**WorkSeal**, freelancer'lar ve müşteriler arasındaki iş anlaşmalarını blockchain teknolojisiyle güvence altına alan, tamamen merkezi olmayan bir iş yönetim platformudur. Sui blokzinciri üzerine yazılmış akıllı sözleşmeler sayesinde; ödeme güvencesi, şeffaf iş takibi ve bağımsız uyuşmazlık çözümü hiçbir aracıya gerek kalmadan sağlanır.
+**WorkSeal** is a fully decentralized work management platform that secures agreements between freelancers and clients using blockchain technology. Powered by smart contracts written on the Sui blockchain, it provides payment security, transparent job tracking, and independent dispute resolution — with no intermediaries required.
 
-### Neden WorkSeal?
+### Why WorkSeal?
 
-| Geleneksel Platformlar | WorkSeal |
+| Traditional Platforms | WorkSeal |
 |---|---|
-| %5–20 komisyon alır | Sıfır platform komisyonu |
-| Platformun kurallarına tabi | Sözleşme kurallara bağlı, değiştirilemez |
-| Ödeme gecikmeler yaşanabilir | Onay sonrası anlık, otomatik ödeme |
-| Uyuşmazlıkta platform hakem | Bağımsız, zincir üstü hakem mekanizması |
-| Veriler merkezi sunucuda | Tüm veriler Sui blokzincirinde |
+| 5–20% commission fee | Zero platform commission |
+| Subject to platform rules | Contract rules are immutable |
+| Payments can be delayed | Instant, automatic payment upon approval |
+| Platform acts as arbitrator | Independent, on-chain arbitration system |
+| Data stored on central servers | All data lives on the Sui blockchain |
 
 ---
 
-## ✨ Özellikler
+## ✨ Features
 
-### 🔐 Akıllı Sözleşme Tabanlı Escrow
-- Müşteri ödemeyi sözleşmeye kilitler; freelancer teslim etmeden ödeme yapılamaz.
-- Her milestone için ayrı onay ve ödeme akışı.
-- Tüm işlemler değiştirilemez biçimde zincirde kayıtlıdır.
+### 🔐 Smart Contract-Based Escrow
+- The client locks payment into the contract; no payment is released until the freelancer delivers.
+- Separate approval and payment flow for each milestone.
+- All transactions are recorded immutably on-chain.
 
-### 📌 Milestone Tabanlı Ödeme
-- Sözleşmeler birden fazla aşama (milestone) ile oluşturulabilir.
-- Her milestone için başlık ve SUI miktarı belirlenebilir.
-- Freelancer, her aşama için kanıt linki ve notlar ekleyebilir.
-- Müşteri kanıtı onaylarsa ödeme anında serbest bırakılır; reddederse freelancer yeniden gönderebilir.
+### 📌 Milestone-Based Payments
+- Contracts can be created with multiple milestones.
+- Each milestone has its own title and SUI amount.
+- Freelancers can attach a proof link and notes for each milestone.
+- If the client approves, payment is released instantly; if rejected, the freelancer can resubmit.
 
-### ⚖️ Bağımsız Hakem Sistemi
-- Uyuşmazlık açıldığında zincir üstü hakem havuzundan **otomatik atama** yapılır.
-- Hakem, müşteri ve freelancer ile ayrı özel mesajlaşma kanallarına sahiptir.
-- Uyuşmazlık sonuçlanırsa hakem %2 komisyon alır, kalan ödeme kazanana gider.
-- Admin veya atanmış hakem uyuşmazlığı sonlandırabilir.
+### ⚖️ Independent Arbitration System
+- When a dispute is raised, an arbitrator is **automatically assigned** from the on-chain arbitrator pool.
+- The arbitrator has separate private messaging channels with both the client and freelancer.
+- Upon resolution, the arbitrator receives a 2% commission; the remainder goes to the winning party.
+- Either the admin or the assigned arbitrator can finalize the dispute.
 
-### 💬 Zincir Üstü Mesajlaşma
-- Tüm tarafların erişebildiği grup sohbeti.
-- Hakem – müşteri özel kanalı.
-- Hakem – freelancer özel kanalı.
-- Tüm mesajlar zaman damgalı olarak blokzincirde saklanır.
+### 💬 On-Chain Messaging
+- A group chat accessible to all parties.
+- Private channel between the arbitrator and the client.
+- Private channel between the arbitrator and the freelancer.
+- All messages are stored on-chain with timestamps.
 
-### 📱 Mobil Uygulama (iOS & Android)
-- **Google ile zkLogin** — cüzdan bilgisi gerekmez, tek tıkla giriş.
-- Anlık bakiye görüntüleme, SUI transfer.
-- Tam karanlık mod ve çoklu dil desteği.
+### 📱 Mobile App (iOS & Android)
+- **zkLogin with Google** — no wallet required, sign in with one tap.
+- Real-time balance display and SUI transfers.
+- Full dark mode and multi-language support.
 
-### 🌐 Web Uygulaması
-- Sui cüzdanıyla (dapp-kit) bağlanma.
-- Sözleşme oluşturma ve yönetimi.
-- Canlı iş listesi ve keşif sayfası.
-- Escrow, fatura ve uyuşmazlık panelleri.
+### 🌐 Web Application
+- Connect with any Sui wallet via dapp-kit.
+- Create and manage contracts.
+- Live job listing and discovery page.
+- Escrow, invoice, and dispute management panels.
 
 ---
 
-## 🏗️ Mimari
+## 🏗️ Architecture
 
 ```
 WorkSeal
-├── contracts/          # Sui Move akıllı sözleşmeleri
+├── contracts/          # Sui Move smart contracts
 │   ├── sources/
-│   │   └── contracts.move   # Ana WorkSeal modülü
+│   │   └── contracts.move   # Main WorkSeal module
 │   └── tests/
 │       └── contracts_tests.move
 │
-├── frontend/           # Next.js 16 web uygulaması
+├── frontend/           # Next.js 16 web application
 │   └── src/
-│       ├── app/        # App Router sayfaları
+│       ├── app/        # App Router pages
 │       │   ├── (app)/  # Dashboard, contracts, escrow, disputes...
 │       │   └── connect/
-│       ├── components/ # Yeniden kullanılabilir UI bileşenleri
+│       ├── components/ # Reusable UI components
 │       ├── hooks/      # useContracts, useContractDetails...
-│       ├── contexts/   # Bildirim ve global state
-│       ├── config/     # Sabitler ve ağ ayarları
-│       └── types/      # TypeScript tip tanımları
+│       ├── contexts/   # Notifications and global state
+│       ├── config/     # Constants and network settings
+│       └── types/      # TypeScript type definitions
 │
-└── mobile/             # Expo React Native uygulaması
+└── mobile/             # Expo React Native application
     ├── app/
-    │   ├── (tabs)/     # Ana sekmeler (dashboard, wallet, profile...)
-    │   ├── contracts/  # Sözleşme detay ekranları
-    │   └── wallet/     # Cüzdan işlemleri
+    │   ├── (tabs)/     # Main tabs (dashboard, wallet, profile...)
+    │   ├── contracts/  # Contract detail screens
+    │   └── wallet/     # Wallet operations
     ├── components/     # AppBackground, ContractCard, TabBar...
     ├── constants/      # config.ts, theme.ts, translations.ts
     ├── lib/            # zklogin, wallet-store, sui-tx, sui-client
-    └── hooks/          # Özel React hooks
+    └── hooks/          # Custom React hooks
 ```
 
-### Veri Akışı
+### Data Flow
 
 ```
-[Kullanıcı]
+[User]
     │
     ├─── Web (Next.js) ──► @mysten/dapp-kit ──► Sui RPC
     │
     └─── Mobile (Expo) ──► zkLogin (Google) ──► Sui RPC
                                 │
                          Enoki Prover API
-                         (ZK Proof üretimi)
+                         (ZK Proof generation)
                                 │
-                    [WorkSeal Move Sözleşmesi]
-                    Sui Testnet Blokzinciri
+                    [WorkSeal Move Contract]
+                    Sui Testnet Blockchain
 ```
 
 ---
 
-## 🛠️ Teknoloji Yığını
+## 🛠️ Tech Stack
 
-### Akıllı Sözleşme
-| Teknoloji | Versiyon | Açıklama |
+### Smart Contract
+| Technology | Version | Description |
 |---|---|---|
-| Move | 2024 Edition | Sui'nin native akıllı sözleşme dili |
-| Sui Framework | latest | Nesne modeli, coin, event sistemi |
+| Move | 2024 Edition | Sui's native smart contract language |
+| Sui Framework | latest | Object model, coin, and event system |
 
 ### Frontend
-| Teknoloji | Versiyon | Açıklama |
+| Technology | Version | Description |
 |---|---|---|
-| Next.js | 16.2.4 | React tabanlı full-stack framework |
-| React | 19.2.4 | UI kütüphanesi |
-| TypeScript | ^5 | Tip güvenli geliştirme |
+| Next.js | 16.2.4 | React-based full-stack framework |
+| React | 19.2.4 | UI library |
+| TypeScript | ^5 | Type-safe development |
 | TailwindCSS | ^4 | Utility-first CSS |
-| @mysten/dapp-kit | ^1.0.4 | Sui cüzdan entegrasyonu |
+| @mysten/dapp-kit | ^1.0.4 | Sui wallet integration |
 | @mysten/sui | ^2.16.0 | Sui SDK |
-| TanStack Query | ^5.99.0 | Sunucu durumu yönetimi |
-| shadcn/ui | ^4.3.0 | Bileşen kütüphanesi |
-| React Hook Form | ^7.72.1 | Form yönetimi |
-| Zod | ^4.3.6 | Şema doğrulama |
-| Lucide React | ^1.8.0 | İkon seti |
+| TanStack Query | ^5.99.0 | Server state management |
+| shadcn/ui | ^4.3.0 | Component library |
+| React Hook Form | ^7.72.1 | Form management |
+| Zod | ^4.3.6 | Schema validation |
+| Lucide React | ^1.8.0 | Icon set |
 
-### Mobil
-| Teknoloji | Versiyon | Açıklama |
+### Mobile
+| Technology | Version | Description |
 |---|---|---|
-| Expo | ~54.0.0 | React Native geliştirme platformu |
-| React Native | 0.81.5 | Cross-platform mobil framework |
-| Expo Router | ~6.0.23 | Dosya tabanlı yönlendirme |
-| @mysten/enoki | ^1.0.8 | zkLogin için Enoki servisi |
+| Expo | ~54.0.0 | React Native development platform |
+| React Native | 0.81.5 | Cross-platform mobile framework |
+| Expo Router | ~6.0.23 | File-based routing |
+| @mysten/enoki | ^1.0.8 | Enoki service for zkLogin |
 | @mysten/sui | ^1.3.0 | Sui SDK |
-| Zustand | ^4.5.2 | Global state yönetimi |
-| i18next | ^23.10.1 | Çoklu dil desteği |
-| React Native Reanimated | ~4.1.1 | Animasyon motoru |
-| WalletConnect | ^2.23.9 | Sui cüzdan bağlantı altyapısı (ileride genişletilebilir) |
-| Expo Secure Store | ~15.0.8 | Güvenli yerel depolama |
+| Zustand | ^4.5.2 | Global state management |
+| i18next | ^23.10.1 | Multi-language support |
+| React Native Reanimated | ~4.1.1 | Animation engine |
+| WalletConnect | ^2.23.9 | Sui wallet connection infrastructure |
+| Expo Secure Store | ~15.0.8 | Secure local storage |
 
 ---
 
-## 📜 Akıllı Sözleşme
+## 📜 Smart Contract
 
-WorkSeal sözleşmesi, **Sui Testnet** üzerinde `0x347761a22dd046d6c4b34b17a35fe388c644c8315bf5830d28bcf9429c4c4e86` adresinde yayınlanmıştır.
+The WorkSeal contract is deployed on **Sui Testnet** at `0x347761a22dd046d6c4b34b17a35fe388c644c8315bf5830d28bcf9429c4c4e86`.
 
-### Sözleşme Durumları
+### Contract States
 
 ```
-[0] Oluşturuldu ──► [1] Aktif (Finanse Edildi) ──► [2] Tamamlandı
-                         │
-                         ├──► [3] Uyuşmazlık ──► [2] Çözümlendi
-                         │
-                         └──► [4] İptal Edildi
+[0] Created ──► [1] Active (Funded) ──► [2] Completed
+                      │
+                      ├──► [3] Disputed ──► [2] Resolved
+                      │
+                      └──► [4] Cancelled
 ```
 
-### Temel Fonksiyonlar
+### Core Functions
 
-| Fonksiyon | Yetkili | Açıklama |
+| Function | Authorized By | Description |
 |---|---|---|
-| `create_contract` | Herhangi biri | Yeni iş sözleşmesi oluşturur |
-| `fund_contract` | Müşteri | Sözleşmeyi finanse eder (escrow) |
-| `take_job` | Freelancer | İşi üstlenir |
-| `submit_milestone` | Freelancer | Milestone kanıtı gönderir |
-| `approve_and_release_funds` | Müşteri | Onaylar ve ödemeyi serbest bırakır |
-| `reject_milestone` | Müşteri | Kanıtı reddeder, yeniden gönderilebilir |
-| `raise_dispute` | Taraflar | Uyuşmazlık açar, hakem atanır |
-| `resolve_dispute_arbitrator` | Hakem | Uyuşmazlığı sonlandırır |
-| `resolve_dispute_admin` | Admin | Admin yetkisiyle sonlandırır |
-| `cancel_contract` | Müşteri | Boş/finanse edilmemiş sözleşmeyi iptal eder |
-| `send_message` | Tüm taraflar | Grup mesajı gönderir |
-| `send_private_message` | Hakem/Taraflar | Özel mesaj gönderir |
-| `resume_contract_arbitrator` | Hakem | Askıdaki sözleşmeyi devam ettirir |
-| `register_arbitrator` | Admin | Yeni hakem kaydeder |
+| `create_contract` | Anyone | Creates a new work contract |
+| `fund_contract` | Client | Funds the contract (escrow) |
+| `take_job` | Freelancer | Claims the job |
+| `submit_milestone` | Freelancer | Submits milestone proof |
+| `approve_and_release_funds` | Client | Approves and releases payment |
+| `reject_milestone` | Client | Rejects proof; allows resubmission |
+| `raise_dispute` | Either party | Opens a dispute; arbitrator is assigned |
+| `resolve_dispute_arbitrator` | Arbitrator | Finalizes the dispute |
+| `resolve_dispute_admin` | Admin | Finalizes the dispute with admin authority |
+| `cancel_contract` | Client | Cancels an unfunded or unassigned contract |
+| `send_message` | All parties | Sends a group message |
+| `send_private_message` | Arbitrator / Parties | Sends a private message |
+| `resume_contract_arbitrator` | Arbitrator | Resumes a paused contract |
+| `register_arbitrator` | Admin | Registers a new arbitrator |
 
-### Olaylar (Events)
+### Events
 
-| Olay | Tetikleyen |
+| Event | Triggered When |
 |---|---|
-| `ContractCreatedEvent` | Sözleşme oluşturulduğunda |
-| `ContractFundedEvent` | Escrow finanse edildiğinde |
-| `PaymentReleasedEvent` | Milestone ödemesi yapıldığında |
-| `MilestoneRejectedEvent` | Milestone reddedildiğinde |
-| `DisputeRaisedEvent` | Uyuşmazlık açıldığında |
-| `DisputeResolvedEvent` | Uyuşmazlık çözüldüğünde |
-| `ArbitratorAssignedEvent` | Hakem atandığında |
-| `ContractCancelledEvent` | Sözleşme iptal edildiğinde |
-| `ContractResumedEvent` | Sözleşme devam ettirildiğinde |
+| `ContractCreatedEvent` | A contract is created |
+| `ContractFundedEvent` | Escrow is funded |
+| `PaymentReleasedEvent` | A milestone payment is released |
+| `MilestoneRejectedEvent` | A milestone is rejected |
+| `DisputeRaisedEvent` | A dispute is opened |
+| `DisputeResolvedEvent` | A dispute is resolved |
+| `ArbitratorAssignedEvent` | An arbitrator is assigned |
+| `ContractCancelledEvent` | A contract is cancelled |
+| `ContractResumedEvent` | A contract is resumed |
 
 ---
 
 ## 🌐 Frontend
 
-Next.js 16 ile App Router kullanılarak geliştirilmiş web uygulamasıdır. `@mysten/dapp-kit` ile Sui cüzdanlarına bağlanır.
+A web application built with Next.js 16 using the App Router. Connects to Sui wallets via `@mysten/dapp-kit`.
 
-### Sayfalar
+### Pages
 
-| Route | Açıklama |
+| Route | Description |
 |---|---|
-| `/` | Landing page — proje tanıtımı ve canlı iş sayacı |
-| `/connect` | Cüzdan bağlama |
-| `/(app)/dashboard` | Kullanıcı özeti ve genel görünüm |
-| `/(app)/contracts` | Sözleşme listesi ve yönetimi |
-| `/(app)/explore` | Açık iş listesi, iş keşfi |
-| `/(app)/escrow` | Escrow yönetimi |
-| `/(app)/disputes` | Uyuşmazlıklar ve hakem paneli |
-| `/(app)/invoices` | Fatura ve ödeme geçmişi |
-| `/(app)/arbitrator` | Hakem yönetim paneli |
-| `/(app)/profile` | Kullanıcı profili |
+| `/` | Landing page — project overview and live job counter |
+| `/connect` | Wallet connection |
+| `/(app)/dashboard` | User summary and overview |
+| `/(app)/contracts` | Contract list and management |
+| `/(app)/explore` | Open job listings and discovery |
+| `/(app)/escrow` | Escrow management |
+| `/(app)/disputes` | Disputes and arbitrator panel |
+| `/(app)/invoices` | Invoice and payment history |
+| `/(app)/arbitrator` | Arbitrator management panel |
+| `/(app)/profile` | User profile |
 
-### Frontend Kurulumu
+### Frontend Setup
 
 ```bash
 cd frontend
@@ -251,74 +251,74 @@ npm install
 npm run dev
 ```
 
-Uygulama `http://localhost:3000` adresinde başlar.
+The app starts at `http://localhost:3000`.
 
 ---
 
-## 📱 Mobil Uygulama
+## 📱 Mobile App
 
-Expo SDK ~54 ile geliştirilmiş, iOS ve Android destekli mobil uygulamadır.
+A mobile application built with Expo SDK ~54, supporting both iOS and Android.
 
-### Kimlik Doğrulama
+### Authentication
 
-#### zkLogin (Google ile Giriş)
-Kullanıcı cüzdan bilgisine ihtiyaç duymadan Google hesabıyla giriş yapabilir. Arka planda:
-1. Ed25519 ephemeral keypair ve nonce oluşturulur.
-2. Google OAuth ile JWT alınır.
-3. Mysten Labs Enoki Prover'dan ZK proof istenir.
-4. Kullanıcıya deterministik bir Sui adresi hesaplanır.
-5. Tüm session bilgileri `expo-secure-store` ile güvenli biçimde saklanır.
+#### zkLogin (Sign in with Google)
+Users can sign in with their Google account without needing a crypto wallet. Under the hood:
+1. An Ed25519 ephemeral keypair and nonce are generated.
+2. A JWT is obtained via Google OAuth.
+3. A ZK proof is requested from Mysten Labs' Enoki Prover.
+4. A deterministic Sui address is derived for the user.
+5. All session data is securely stored using `expo-secure-store`.
 
-### Mobil Ekranlar
+### Mobile Screens
 
-| Ekran | Açıklama |
+| Screen | Description |
 |---|---|
-| `login.tsx` | Google zkLogin giriş akışı |
-| `dashboard.tsx` | Aktif sözleşmeler ve özet kartları |
-| `contracts.tsx` | Sözleşme listesi, oluşturma ve detay |
-| `wallet.tsx` | Bakiye, transfer ve testnet faucet |
-| `explore.tsx` | Açık iş listesi ve başvuru |
-| `profile.tsx` | Kullanıcı profili ve ayarlar |
-| `invoices.tsx` | Fatura geçmişi |
-| `support.tsx` | Destek ve SSS |
+| `login.tsx` | Google zkLogin sign-in flow |
+| `dashboard.tsx` | Active contracts and summary cards |
+| `contracts.tsx` | Contract list, creation, and detail view |
+| `wallet.tsx` | Balance, transfers, and testnet faucet |
+| `explore.tsx` | Open job listings and job application |
+| `profile.tsx` | User profile and settings |
+| `invoices.tsx` | Invoice history |
+| `support.tsx` | Support and FAQ |
 
-### Mobil Kurulum
+### Mobile Setup
 
 ```bash
 cd mobile
 npm install
 
-# Android için
+# For Android
 npm run android
 
-# iOS için (macOS gerekir)
+# For iOS (requires macOS)
 npm run ios
 
-# Expo Go ile önizleme
+# Preview with Expo Go
 npm start
 ```
 
-> **Not:** `expo-go.apk` dosyası proje içinde mevcuttur. Bu dosyayı Android cihazınıza kurarak uygulamayı hızlıca test edebilirsiniz.
+> **Note:** An `expo-go.apk` file is included in the project. Install it on your Android device to quickly test the app.
 
 ---
 
-## ⚙️ Kurulum
+## ⚙️ Installation
 
-### Ön Koşullar
+### Prerequisites
 
 - [Node.js](https://nodejs.org) >= 18
-- [Sui CLI](https://docs.sui.io/build/install) (sözleşme dağıtımı için)
-- [Expo CLI](https://docs.expo.dev/get-started/installation/) (mobil için)
-- Android Studio veya Xcode (fiziksel cihaz yerine emülatör için)
+- [Sui CLI](https://docs.sui.io/build/install) (for contract deployment)
+- [Expo CLI](https://docs.expo.dev/get-started/installation/) (for mobile)
+- Android Studio or Xcode (for emulator instead of physical device)
 
-### 1. Repoyu Klonlayın
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/salihtore/WorkSeal.git
 cd WorkSeal
 ```
 
-### 2. Sözleşmeleri Derleyin (İsteğe Bağlı)
+### 2. Build the Contracts (Optional)
 
 ```bash
 cd contracts
@@ -326,13 +326,13 @@ sui move build
 sui move test
 ```
 
-Sözleşmeyi Sui Testnet'e dağıtmak için:
+To deploy the contract to Sui Testnet:
 
 ```bash
 sui client publish --gas-budget 100000000
 ```
 
-### 3. Frontend'i Başlatın
+### 3. Start the Frontend
 
 ```bash
 cd frontend
@@ -340,7 +340,7 @@ npm install
 npm run dev
 ```
 
-### 4. Mobil Uygulamayı Başlatın
+### 4. Start the Mobile App
 
 ```bash
 cd mobile
@@ -350,52 +350,53 @@ npm start
 
 ---
 
-## 🗺️ Kullanım
+## 🗺️ Usage
 
-### Müşteri Akışı
+### Client Flow
 
-1. **Bağlan** — Cüzdanını bağla (web veya mobil).
-2. **Sözleşme Oluştur** — İş başlığı, açıklama, son tarih ve milestone'ları belirle.
-3. **Finanse Et** — Toplam bütçeyi escrow'a aktar (SUI).
-4. **Milestone İncele** — Freelancer'ın teslim ettiği kanıtları gözden geçir.
-5. **Onayla / Reddet** — Kanıtı onaylarsan ödeme otomatik yapılır; reddedersen yeniden gönderim istenir.
-6. **Uyuşmazlık Açabilirsin** — Anlaşmazlık durumunda zincir üstü hakem devreye girer.
+1. **Connect** — Link your wallet (web or mobile).
+2. **Create a Contract** — Define the job title, description, deadline, and milestones.
+3. **Fund** — Transfer the total budget to escrow (SUI).
+4. **Review Milestones** — Evaluate the proof submitted by the freelancer.
+5. **Approve / Reject** — Approving releases payment automatically; rejecting prompts a resubmission.
+6. **Raise a Dispute** — If there's a disagreement, an on-chain arbitrator steps in.
 
-### Freelancer Akışı
+### Freelancer Flow
 
-1. **Keşfet** — Açık işleri filtrele ve incele.
-2. **İşi Üstlen** — İstediğin iş için `take_job` çağır.
-3. **Milestone Gönder** — Her aşama için kanıt linki ve notlar ekle.
-4. **Ödeme Al** — Müşteri onayladıkça SUI bakiyene otomatik aktarılır.
+1. **Explore** — Browse and filter open jobs.
+2. **Claim the Job** — Call `take_job` on the contract of your choice.
+3. **Submit Milestones** — Add a proof link and notes for each phase.
+4. **Get Paid** — SUI is automatically transferred to your balance as the client approves each milestone.
 
-### Hakem Akışı
+### Arbitrator Flow
 
-1. Uyuşmazlık açıldığında otomatik atanırsın.
-2. Her iki tarafla ayrı özel kanallarda iletişim kurabilirsin.
-3. İnceleme sonrasında kazananı belirle; %2 komisyon otomatik hesabına aktarılır.
-
----
-
-## 🔒 Güvenlik
-
-- **Escrow Güvencesi**: Ödeme yalnızca müşteri onayıyla serbest bırakılır; fonlar asla kaybolmaz.
-- **Yetki Kontrolleri**: Her fonksiyon gönderen adresini doğrular (`ENotAuthorized`).
-- **Tekrar Ödeme Koruması**: `is_paid` bayrağıyla aynı milestone'un iki kez ödenmesi engellenir.
-- **İptal Kuralları**: Finanse edilmemiş veya freelancer atanmamış sözleşmeler iptal edilebilir; aksi hâlde iptal yapılamaz (`ECancelNotAllowed`).
-- **Nonce Doğrulama**: zkLogin akışında Google JWT nonce'u kriptografik olarak doğrulanır.
-- **Güvenli Depolama**: Mobil oturum verileri `expo-secure-store` ile şifreli saklanır.
+1. You are automatically assigned when a dispute is opened.
+2. You can communicate privately with each party in separate channels.
+3. After reviewing, determine the winner; a 2% commission is automatically sent to your account.
 
 ---
 
-## 📄 Lisans
+## 🔒 Security
 
-Bu proje MIT Lisansı kapsamında lisanslanmıştır. Detaylar için [LICENSE](LICENSE) dosyasına bakınız.
+- **Escrow Guarantee**: Payment is only released upon client approval; funds are never lost.
+- **Authorization Checks**: Every function verifies the sender's address (`ENotAuthorized`).
+- **Double-Payment Protection**: The `is_paid` flag prevents the same milestone from being paid twice.
+- **Cancellation Rules**: Only unfunded or unassigned contracts can be cancelled; otherwise cancellation is blocked (`ECancelNotAllowed`).
+- **Nonce Verification**: The Google JWT nonce is cryptographically verified during the zkLogin flow.
+- **Secure Storage**: Mobile session data is encrypted using `expo-secure-store`.
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 ---
 
 <div align="center">
 
-**WorkSeal** — Freelance'i Güvene Kilitle 🔐
+**WorkSeal** — Lock Your Freelance Work into the Chain 🔐
 
+*Built on the power of the Sui blockchain*
 
 </div>
