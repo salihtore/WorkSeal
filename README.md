@@ -387,6 +387,51 @@ npm start
 
 ---
 
+## ⚙️ Backend — AI Arbitrator Service
+
+A standalone Express.js service that listens for on-chain dispute events and autonomously resolves them using Google Gemini.
+
+### How It Works
+
+1. Subscribes to `DisputeRaisedEvent` on Sui Testnet (polls every 8 seconds)
+2. Fetches the full contract object from the blockchain
+3. Attempts to read proof link contents (best-effort)
+4. Sends all evidence to Gemini with a structured arbitration prompt
+5. Receives a decision: `RESUME`, `FREELANCER_WINS`, or `CLIENT_WINS`
+6. Signs and executes the on-chain transaction with the AI arbitrator wallet
+
+### Backend Setup
+
+```bash
+cd backend
+cp .env.example .env
+# Fill in GEMINI_API_KEY and AI_ARBITRATOR_PRIVATE_KEY
+npm install
+npm start
+```
+
+> **Important:** The AI arbitrator wallet address must be registered in the `ArbitratorRegistry` by an admin before going live. The existing round-robin mechanism will then route disputes to it automatically.
+
+### API Endpoints
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/health` | GET | Health check |
+| `/api/dispute-analysis?contractId=` | GET | Returns current AI analysis result |
+| `/api/trigger-analysis` | POST | Manually trigger analysis (testing) |
+
+---
+
+## 🔮 Planned Features
+
+### AI vs. Human Arbitrator Choice at Contract Creation
+
+When creating a contract, clients will be able to choose whether disputes are resolved **autonomously by the AI arbitrator** or require a **human arbitrator's manual approval** before execution.
+
+> This feature requires a new smart contract module to store the arbitration preference on-chain at the contract level (e.g., an `ai_arbitrator: bool` field in `WorkContract`). The backend would then check this flag before auto-executing the decision.
+
+---
+
 ## 📄 License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.

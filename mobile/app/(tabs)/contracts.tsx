@@ -3,7 +3,7 @@
  * Fully refactored to support dynamic themes, premium design tokens, and corporate terminology.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native';
+
+const AI_BACKEND_URL = 'http://localhost:3001';
 import { router } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
@@ -37,6 +39,77 @@ const SUB_TABS_CONFIG = [
   { key: 'pending', labelKey: 'con_tab_pending' },
   { key: 'completed', labelKey: 'con_tab_completed' },
 ] as const;
+
+// ── AI Arbitrator Status Badge ──────────────────────────────────────────────
+const DECISION_COLORS: Record<string, { bg: string; text: string; label: string }> = {
+  RESUME:          { bg: 'rgba(59,130,246,0.12)', text: '#60A5FA', label: 'AI: Resumed' },
+  FREELANCER_WINS: { bg: 'rgba(52,211,153,0.12)', text: '#34D399', label: 'AI: Freelancer Won' },
+  CLIENT_WINS:     { bg: 'rgba(251,191,36,0.12)', text: '#FBBF24', label: 'AI: Client Won' },
+};
+
+function AiStatusBadge({ contractId, colors, fonts }: { contractId: string; colors: any; fonts: any }) {
+  const [status, setStatus] = useState<string>('not_started');
+  const [decision, setDecision] = useState<string | null>(null);
+
+  const poll = useCallback(async () => {
+    try {
+      const res = await fetch(`${AI_BACKEND_URL}/api/dispute-analysis?contractId=${contractId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setStatus(data.status);
+      setDecision(data.decision);
+    } catch {
+      // Backend not reachable — silently ignore
+    }
+  }, [contractId]);
+
+  useEffect(() => {
+    poll();
+    const interval = setInterval(poll, 6000);
+    return () => clearInterval(interval);
+  }, [poll]);
+
+  if (status === 'not_started') return null;
+
+  if (status === 'analyzing') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+        <ActivityIndicator size={10} color='#4FC3F7' />
+        <Text style={{ fontFamily: fonts.mono, fontSize: 9, color: '#4FC3F7', letterSpacing: 1 }}>
+          AI ANALYZING...
+        </Text>
+      </View>
+    );
+  }
+
+  if (status === 'completed' && decision && DECISION_COLORS[decision]) {
+    const meta = DECISION_COLORS[decision];
+    return (
+      <View style={{
+        marginTop: 8,
+        alignSelf: 'flex-start',
+        backgroundColor: meta.bg,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 4,
+      }}>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 9, color: meta.text, fontWeight: '700' }}>
+          {meta.label}
+        </Text>
+      </View>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <View style={{ marginTop: 6 }}>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 9, color: colors.destructive }}>AI: Analysis failed</Text>
+      </View>
+    );
+  }
+
+  return null;
+}
 
 export default function OperationsContractsScreen() {
   const { address } = useWalletStore();
@@ -308,6 +381,8 @@ export default function OperationsContractsScreen() {
                                 <Text style={styles.reasonText}>{latestDispute.reason || t('con_dispute_reason_default')}</Text>
                               </View>
                             )}
+                            {/* ── AI Arbitrator Status Badge ── */}
+                            <AiStatusBadge contractId={contract.id} colors={colors} fonts={fonts} />
                           </View>
                         </View>
                         <View style={styles.disputeRight}>
@@ -321,6 +396,7 @@ export default function OperationsContractsScreen() {
               )}
             </View>
           )}
+
         </View>
       </ScrollView>
     </View>

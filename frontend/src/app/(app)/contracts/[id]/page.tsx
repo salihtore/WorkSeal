@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, use } from "react";
+import { useState, use, useEffect, useCallback } from "react";
 import { useContractDetails } from "@/hooks/useContractDetails";
 
 import { Card } from "@/components/ui/card";
@@ -31,7 +31,9 @@ import {
   UserCheck,
   RotateCcw,
   ShieldCheck,
-  User
+  User,
+  Brain,
+  RefreshCw
 } from "lucide-react";
 
 import {
@@ -46,6 +48,43 @@ import {
 import { mistToSui } from "@/types";
 import { useCurrentAccount } from "@mysten/dapp-kit";
 import { useWorkSealTransactions } from "@/hooks/useWorkSealTransactions";
+
+const AI_BACKEND_URL = process.env.NEXT_PUBLIC_AI_BACKEND_URL || "http://localhost:3001";
+
+type AiStatus = "not_started" | "analyzing" | "completed" | "error";
+
+interface AiAnalysis {
+  status: AiStatus;
+  decision: "RESUME" | "FREELANCER_WINS" | "CLIENT_WINS" | null;
+  reasoning: string | null;
+  txDigest: string | null;
+  analyzedAt: string | null;
+  error: string | null;
+}
+
+const DECISION_META = {
+  RESUME: {
+    label: "Contract Resumed",
+    labelTr: "Sözleşme Devam Ediyor",
+    color: "text-blue-400",
+    bg: "bg-blue-400/10 border-blue-400/20",
+    icon: RotateCcw,
+  },
+  FREELANCER_WINS: {
+    label: "Freelancer Won",
+    labelTr: "Freelancer Haklı",
+    color: "text-emerald-400",
+    bg: "bg-emerald-400/10 border-emerald-400/20",
+    icon: CheckCircle2,
+  },
+  CLIENT_WINS: {
+    label: "Client Won",
+    labelTr: "Müşteri Haklı",
+    color: "text-amber-400",
+    bg: "bg-amber-400/10 border-amber-400/20",
+    icon: XCircle,
+  },
+};
 
 const formatTimestamp = (ts: number | string) => {
   const date = new Date(Number(ts));
@@ -71,6 +110,55 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
   const [isActionLoading, setIsActionLoading] = useState<number | null>(null);
   const [isDisputeOpen, setIsDisputeOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState("");
+
+  // AI analysis state
+  const [aiAnalysis, setAiAnalysis] = useState<AiAnalysis>({
+    status: "not_started",
+    decision: null,
+    reasoning: null,
+    txDigest: null,
+    analyzedAt: null,
+    error: null,
+  });
+  const [polling, setPolling] = useState(false);
+
+  // ── Fetch AI analysis from backend ──
+  const fetchAiAnalysis = useCallback(async () => {
+    try {
+      const res = await fetch(`${AI_BACKEND_URL}/api/dispute-analysis?contractId=${contractId}`);
+      if (!res.ok) return;
+      const data: AiAnalysis = await res.json();
+      setAiAnalysis(data);
+      return data;
+    } catch {
+      // Backend might not be running locally — silently ignore
+    }
+  }, [contractId]);
+
+  // ── Auto-poll while analyzing ──
+  useEffect(() => {
+    if (contract?.status === 3) {
+      fetchAiAnalysis();
+    }
+  }, [contract?.status, fetchAiAnalysis]);
+
+  useEffect(() => {
+    if (contract?.status !== 3 || aiAnalysis.status !== "analyzing") return;
+
+    setPolling(true);
+    const interval = setInterval(async () => {
+      const data = await fetchAiAnalysis();
+      if (data && data.status !== "analyzing") {
+        clearInterval(interval);
+        setPolling(false);
+      }
+    }, 4000);
+
+    return () => {
+      clearInterval(interval);
+      setPolling(false);
+    };
+  }, [contract?.status, aiAnalysis.status, fetchAiAnalysis]);
 
   const handleResolveDispute = async (winner: "client" | "freelancer") => {
     if (!contract) return;
@@ -256,10 +344,16 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
   const activeMilestone = mappedMilestones?.find((m: any) => m.status === 'in_progress');
 
   const totalBudget = Number(contract.total_budget) || 0;
-  const releasedAmount = contract.milestones
-    ?.filter((m: any) => m.is_paid)
-    .reduce((acc: number, m: any) => acc + Number(m.amount), 0) || 0;
-  const lockedAmount = totalBudget - releasedAmount;
+  const isCompleted = contract.status === 2;
+  const isCancelled = contract.status === 4;
+
+  const releasedAmount = isCompleted
+    ? totalBudget
+    : (contract.milestones
+        ?.filter((m: any) => m.is_paid)
+        .reduce((acc: number, m: any) => acc + Number(m.amount), 0) || 0);
+
+  const lockedAmount = (isCompleted || isCancelled) ? 0 : (totalBudget - releasedAmount);
 
   return (
     <div className="min-h-screen bg-background">
@@ -559,6 +653,83 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                         )}
                       </div>
 
+                      {/* AI Arbitrator Analysis Card */}
+                      <div className="mx-8 mt-6 p-6 border border-[#4FC3F7]/30 bg-[#4FC3F7]/5 rounded-none relative overflow-hidden text-left">
+                        <div className="flex items-center gap-2 mb-4 pb-3 border-b border-[#4FC3F7]/20">
+                          <Brain size={16} className="text-[#4FC3F7]" />
+                          <h4 className="font-black text-xs uppercase tracking-wider text-[#4FC3F7]">
+                            AI ARBITRATOR UYUŞMAZLIK RAPORU
+                          </h4>
+                          {polling && <Loader2 size={12} className="animate-spin text-[#4FC3F7] ml-auto" />}
+                        </div>
+
+                        {aiAnalysis.status === "not_started" && (
+                          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
+                            Yapay zeka uyuşmazlık analizi bekleniyor...
+                          </p>
+                        )}
+
+                        {aiAnalysis.status === "analyzing" && (
+                          <div className="flex flex-col items-center gap-3 py-4 text-center">
+                            <div className="relative">
+                              <div className="w-10 h-10 rounded-full border border-[#4FC3F7]/30 flex items-center justify-center">
+                                <Brain size={20} className="text-[#4FC3F7]" />
+                              </div>
+                              <div className="absolute inset-0 rounded-full border border-[#4FC3F7]/20 animate-ping" />
+                            </div>
+                            <p className="font-mono text-xs text-[#4FC3F7] tracking-widest font-bold">UYUŞMAZLIK ANALİZ EDİLİYOR...</p>
+                            <p className="text-[10px] text-muted-foreground max-w-sm">
+                              Sözleşme detayları, yüklenen kanıtlar ve mesaj geçmişi Gemini yapay zekası tarafından inceleniyor.
+                            </p>
+                          </div>
+                        )}
+
+                        {aiAnalysis.status === "completed" && (
+                          <div className="space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-black/40 border border-white/5">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-[10px] text-muted-foreground uppercase">AI KARAR TAVSİYESİ:</span>
+                                {aiAnalysis.decision && DECISION_META[aiAnalysis.decision] && (
+                                  <Badge className={`font-mono text-[10px] px-2.5 py-1 rounded-none uppercase tracking-wider border-none ${DECISION_META[aiAnalysis.decision].bg} ${DECISION_META[aiAnalysis.decision].color}`}>
+                                    {DECISION_META[aiAnalysis.decision].labelTr}
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                            
+                            <div className="space-y-1.5">
+                              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">Gerekçeli Rapor:</p>
+                              <div className="p-4 border border-[#4FC3F7]/10 bg-[#050810]/40 text-xs text-foreground/80 leading-relaxed font-mono whitespace-pre-wrap">
+                                {aiAnalysis.reasoning}
+                              </div>
+                            </div>
+
+                            <div className="flex justify-between items-center text-[9px] text-muted-foreground font-mono">
+                              <span>* Rapor yapay zeka tavsiyesidir. Nihai karar insan hakem tarafından verilir.</span>
+                              <span>{aiAnalysis.analyzedAt ? new Date(aiAnalysis.analyzedAt).toLocaleString('tr-TR') : ""}</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {aiAnalysis.status === "error" && (
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-destructive">
+                              <XCircle size={14} />
+                              <span className="font-mono text-xs font-bold uppercase tracking-wider">Analiz Tamamlanamadı</span>
+                            </div>
+                            <p className="text-[10px] text-muted-foreground font-mono">{aiAnalysis.error}</p>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="w-full text-xs gap-1.5 border-destructive/20 hover:bg-destructive/10 rounded-none bg-background font-mono uppercase tracking-wider"
+                              onClick={fetchAiAnalysis}
+                            >
+                              <RefreshCw size={12} /> Analizi Yenile
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+
                       {!contract.arbitrator ? (
                         <div className="p-12 text-center space-y-4">
                           <Loader2 className="animate-spin text-destructive mx-auto" size={32} />
@@ -760,7 +931,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
               <div className="p-8 relative z-10">
                 <div className="mb-6 flex items-baseline gap-2">
                   <span className="text-6xl font-black tracking-tighter text-foreground">
-                    {mistToSui(totalBudget)}
+                    {mistToSui(lockedAmount)}
                   </span>
                   <span className="text-xl text-[#4FC3F7] font-bold">SUI</span>
                 </div>
