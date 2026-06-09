@@ -12,9 +12,25 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
+import Constants from 'expo-constants';
 
-const AI_BACKEND_URL = 'http://localhost:3001';
+const getBackendUrl = () => {
+  let localIp = 'localhost';
+  if (Constants.expoConfig?.hostUri) {
+    const host = Constants.expoConfig.hostUri.split(':')[0];
+    if (host) {
+      localIp = host;
+    }
+  }
+  if ((localIp === 'localhost' || localIp === '127.0.0.1') && Platform.OS === 'android') {
+    localIp = '10.0.2.2';
+  }
+  return `http://${localIp}:3001`;
+};
+
+const AI_BACKEND_URL = getBackendUrl();
 import { router } from 'expo-router';
 import { useWalletStore } from '@/lib/wallet-store';
 import { useContracts } from '@/hooks/use-contracts';
