@@ -64,6 +64,8 @@
 ### ⚖️ Independent Arbitration System
 - When a dispute is raised, an arbitrator is **automatically assigned** from the on-chain arbitrator pool.
 - The arbitrator has separate private messaging channels with both the client and freelancer.
+- **AI Advisory Support** — Google Gemini AI acts as an advisory assistant, automatically analyzing dispute evidence, proof documents, and chat histories to generate a detailed reasoned recommendation report directly in the dispute room.
+- The final on-chain resolution decision remains under human arbitrator control.
 - Upon resolution, the arbitrator receives a 2% commission; the remainder goes to the winning party.
 - Either the admin or the assigned arbitrator can finalize the dispute.
 
@@ -76,13 +78,16 @@
 ### 📱 Mobile App (iOS & Android)
 - **zkLogin with Google** — no wallet required, sign in with one tap.
 - Real-time balance display and SUI transfers.
-- Full dark mode and multi-language support.
+- Full dark mode and multi-language (TR/EN) support.
+- **Dynamic API Resolution** — Dynamically resolves the local backend URL based on Metro host IP to support both physical test devices (via Wi-Fi) and emulators (via Android loopback).
 
 ### 🌐 Web Application
 - Connect with any Sui wallet via dapp-kit.
 - Create and manage contracts.
 - Live job listing and discovery page.
 - Escrow, invoice, and dispute management panels.
+- **TR/EN Multi-Language (i18n) Support** — Full translation support across all app pages with local storage persistence and hydration mismatch prevention.
+- **Premium Scroll Animation** — The top navigation links are styled as premium cards that dynamically slide and gather from the left and right towards the center, turning into a centered floating menu as you scroll down.
 
 ---
 
@@ -389,7 +394,7 @@ npm start
 
 ## ⚙️ Backend — AI Arbitrator Service
 
-A standalone Express.js service that listens for on-chain dispute events and autonomously resolves them using Google Gemini.
+A standalone Express.js service that listens for on-chain dispute events and autonomously analyzes them using Google Gemini to provide advisory reports for human arbitrators.
 
 ### How It Works
 
@@ -397,8 +402,9 @@ A standalone Express.js service that listens for on-chain dispute events and aut
 2. Fetches the full contract object from the blockchain
 3. Attempts to read proof link contents (best-effort)
 4. Sends all evidence to Gemini with a structured arbitration prompt
-5. Receives a decision: `RESUME`, `FREELANCER_WINS`, or `CLIENT_WINS`
-6. Signs and executes the on-chain transaction with the AI arbitrator wallet
+5. Receives an advisory decision: `RESUME`, `FREELANCER_WINS`, or `CLIENT_WINS` with a reasoned analysis
+6. Saves the analysis report which is fetched by the web and mobile frontend to assist human arbitrators in making their final decision
+7. **Gemini Multi-Model Fallback Chain** — To bypass rate limits (429) or temporary service outages (503), the backend automatically rotates through a chain of candidate models (`gemini-3.5-flash`, `gemini-2.5-flash`, `gemini-flash-latest`, `gemini-1.5-flash`, `gemini-2.0-flash`) in sequence.
 
 ### Backend Setup
 
