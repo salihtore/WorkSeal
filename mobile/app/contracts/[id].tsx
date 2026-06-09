@@ -580,7 +580,7 @@ export default function ContractDetailScreen() {
                           </Text>
                           <Text style={styles.msgContent}>{msg.content.replace(/^\[.*?\]\s*/, '')}</Text>
                           <Text style={styles.msgTime}>
-                            {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(Number(msg.timestamp)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </Text>
                         </View>
                       </View>

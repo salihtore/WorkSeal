@@ -3,7 +3,6 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash' });
 
 /**
  * Formats MIST amount to a readable SUI string.
@@ -116,32 +115,51 @@ Respond with ONLY valid JSON in this exact format (no markdown, no extra text):
 export async function analyzeDispute(contract, proofContents) {
   const prompt = buildPrompt(contract, proofContents);
 
-  console.log('[GeminiService] Sending dispute to Gemini for analysis...');
+  const candidateModels = [
+    'gemini-3.5-flash',
+    'gemini-2.5-flash',
+    'gemini-flash-latest',
+    'gemini-1.5-flash',
+    'gemini-2.0-flash'
+  ];
 
-  const result = await model.generateContent(prompt);
-  const text = result.response.text().trim();
+  let lastError = null;
 
-  console.log('[GeminiService] Raw Gemini response:', text.slice(0, 200));
+  for (const modelName of candidateModels) {
+    try {
+      console.log(`[GeminiService] Sending dispute to Gemini for analysis (model: ${modelName})...`);
+      const modelInstance = genAI.getGenerativeModel({ model: modelName });
+      const result = await modelInstance.generateContent(prompt);
+      const text = result.response.text().trim();
 
-  // Strip potential markdown fences
-  const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      console.log(`[GeminiService] Raw Gemini response (${modelName}):`, text.slice(0, 200));
 
-  let parsed;
-  try {
-    parsed = JSON.parse(cleaned);
-  } catch {
-    throw new Error(`Gemini returned invalid JSON: ${cleaned.slice(0, 200)}`);
+      // Strip potential markdown fences
+      const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch {
+        throw new Error(`Gemini returned invalid JSON: ${cleaned.slice(0, 200)}`);
+      }
+
+      const validDecisions = ['RESUME', 'FREELANCER_WINS', 'CLIENT_WINS'];
+      if (!validDecisions.includes(parsed.decision)) {
+        throw new Error(`Invalid decision value: ${parsed.decision}`);
+      }
+
+      if (typeof parsed.reasoning !== 'string' || parsed.reasoning.length < 5) {
+        throw new Error('Gemini reasoning is missing or too short');
+      }
+
+      console.log(`[GeminiService] Success with ${modelName}. Decision: ${parsed.decision}`);
+      return { decision: parsed.decision, reasoning: parsed.reasoning };
+    } catch (err) {
+      console.warn(`[GeminiService] Model ${modelName} failed: ${err.message}`);
+      lastError = err;
+    }
   }
 
-  const validDecisions = ['RESUME', 'FREELANCER_WINS', 'CLIENT_WINS'];
-  if (!validDecisions.includes(parsed.decision)) {
-    throw new Error(`Invalid decision value: ${parsed.decision}`);
-  }
-
-  if (typeof parsed.reasoning !== 'string' || parsed.reasoning.length < 5) {
-    throw new Error('Gemini reasoning is missing or too short');
-  }
-
-  console.log(`[GeminiService] Decision: ${parsed.decision}`);
-  return { decision: parsed.decision, reasoning: parsed.reasoning };
+  throw lastError || new Error('All Gemini candidate models failed to generate a response');
 }

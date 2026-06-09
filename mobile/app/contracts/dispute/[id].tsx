@@ -3,7 +3,7 @@
  * app/contracts/dispute/[id].tsx
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -32,10 +32,48 @@ import {
   AlertOctagon,
   MessageSquare,
   Lock,
+  Brain,
+  RefreshCw,
+  XCircle,
 } from 'lucide-react-native';
 import { useTheme } from '@/hooks/use-theme';
 import { mistToSui, formatAddress, Message } from '@/types';
 import { useTranslation } from '@/hooks/use-translation';
+
+const AI_BACKEND_URL = 'http://localhost:3001';
+
+interface AiAnalysis {
+  status: 'not_started' | 'analyzing' | 'completed' | 'error';
+  decision: 'RESUME' | 'FREELANCER_WINS' | 'CLIENT_WINS' | null;
+  reasoning: string | null;
+  txDigest: string | null;
+  analyzedAt: string | null;
+  error: string | null;
+}
+
+const DECISION_META = {
+  RESUME: {
+    label: "Contract Resumed",
+    labelTr: "Sözleşme Devam Ediyor",
+    color: "#60A5FA",
+    bg: "rgba(59,130,246,0.1)",
+    borderColor: "rgba(59,130,246,0.2)",
+  },
+  FREELANCER_WINS: {
+    label: "Freelancer Won",
+    labelTr: "Freelancer Haklı",
+    color: "#34D399",
+    bg: "rgba(52,211,153,0.1)",
+    borderColor: "rgba(52,211,153,0.2)",
+  },
+  CLIENT_WINS: {
+    label: "Client Won",
+    labelTr: "Müşteri Haklı",
+    color: "#FBBF24",
+    bg: "rgba(251,191,36,0.1)",
+    borderColor: "rgba(251,191,36,0.2)",
+  },
+};
 
 export default function DisputeRoomScreen() {
   const { colors, spacing, radius, fonts } = useTheme();
@@ -53,6 +91,53 @@ export default function DisputeRoomScreen() {
   const contract = contracts.find((c) => c.id === id) || null;
   const [msgContent, setMsgContent] = useState('');
   const [activeTab, setActiveTab] = useState<'general' | 'client_arb' | 'freelancer_arb'>('general');
+
+  // AI analysis state
+  const [aiAnalysis, setAiAnalysis] = useState<AiAnalysis>({
+    status: 'not_started',
+    decision: null,
+    reasoning: null,
+    txDigest: null,
+    analyzedAt: null,
+    error: null,
+  });
+  const [aiPolling, setAiPolling] = useState(false);
+
+  const fetchAiAnalysis = useCallback(async () => {
+    try {
+      const res = await fetch(`${AI_BACKEND_URL}/api/dispute-analysis?contractId=${id}`);
+      if (!res.ok) return;
+      const data: AiAnalysis = await res.json();
+      setAiAnalysis(data);
+      return data;
+    } catch (err) {
+      console.warn('[DisputeRoom] Failed to fetch AI analysis:', err);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (contract?.status === 3) {
+      fetchAiAnalysis();
+    }
+  }, [contract?.status, fetchAiAnalysis]);
+
+  useEffect(() => {
+    if (contract?.status !== 3 || aiAnalysis.status !== 'analyzing') return;
+
+    setAiPolling(true);
+    const interval = setInterval(async () => {
+      const data = await fetchAiAnalysis();
+      if (data && data.status !== 'analyzing') {
+        clearInterval(interval);
+        setAiPolling(false);
+      }
+    }, 4000);
+
+    return () => {
+      clearInterval(interval);
+      setAiPolling(false);
+    };
+  }, [contract?.status, aiAnalysis.status, fetchAiAnalysis]);
 
   if (loading && !contract) {
     return (
@@ -224,6 +309,106 @@ export default function DisputeRoomScreen() {
             </View>
           </View>
 
+          {/* AI Arbitrator Analysis Card */}
+          {contract.status === 3 && (
+            <View style={styles.aiCard}>
+              <View style={styles.aiHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Brain size={16} color="#4FC3F7" />
+                  <Text style={styles.aiTitle}>
+                    {language === 'tr' ? 'AI ARBITRATOR UYUŞMAZLIK RAPORU' : 'AI ARBITRATOR DISPUTE REPORT'}
+                  </Text>
+                </View>
+                {aiPolling && <ActivityIndicator size="small" color="#4FC3F7" />}
+              </View>
+
+              {aiAnalysis.status === 'not_started' && (
+                <Text style={styles.aiText}>
+                  {language === 'tr' ? 'Yapay zeka uyuşmazlık analizi bekleniyor...' : 'Awaiting AI dispute analysis...'}
+                </Text>
+              )}
+
+              {aiAnalysis.status === 'analyzing' && (
+                <View style={styles.aiLoadingBox}>
+                  <ActivityIndicator size="large" color="#4FC3F7" />
+                  <Text style={styles.aiLoadingText}>
+                    {language === 'tr' ? 'UYUŞMAZLIK ANALİZ EDİLİYOR...' : 'ANALYZING DISPUTE...'}
+                  </Text>
+                  <Text style={styles.aiSubText}>
+                    {language === 'tr' 
+                      ? 'Sözleşme detayları, yüklenen kanıtlar ve mesaj geçmişi Gemini yapay zekası tarafından inceleniyor.'
+                      : 'Contract details, uploaded proofs, and chat history are being analyzed by Gemini AI.'}
+                  </Text>
+                </View>
+              )}
+
+              {aiAnalysis.status === 'completed' && (
+                <View style={styles.aiCompletedBox}>
+                  <View style={styles.aiRecommendationRow}>
+                    <Text style={styles.aiRecLabel}>
+                      {language === 'tr' ? 'AI KARAR TAVSİYESİ:' : 'AI DECISION RECOMMENDATION:'}
+                    </Text>
+                    {aiAnalysis.decision && DECISION_META[aiAnalysis.decision] && (
+                      <View style={[
+                        styles.aiDecisionBadge, 
+                        { 
+                          backgroundColor: DECISION_META[aiAnalysis.decision].bg,
+                          borderColor: DECISION_META[aiAnalysis.decision].borderColor
+                        }
+                      ]}>
+                        <Text style={[styles.aiDecisionText, { color: DECISION_META[aiAnalysis.decision].color }]}>
+                          {language === 'tr' ? DECISION_META[aiAnalysis.decision].labelTr : DECISION_META[aiAnalysis.decision].label}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  <View style={styles.aiReportBox}>
+                    <Text style={styles.aiReportLabel}>
+                      {language === 'tr' ? 'Gerekçeli Rapor:' : 'Reasoned Report:'}
+                    </Text>
+                    <View style={styles.aiReasoningContainer}>
+                      <Text style={styles.aiReasoningText}>
+                        {aiAnalysis.reasoning}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.aiFooter}>
+                    <Text style={styles.aiFooterText}>
+                      {language === 'tr' 
+                        ? '* Rapor yapay zeka tavsiyesidir. Nihai karar insan hakem tarafından verilir.'
+                        : '* Report is an AI recommendation. Final decision is made by the human arbiter.'}
+                    </Text>
+                    {aiAnalysis.analyzedAt && (
+                      <Text style={styles.aiFooterDate}>
+                        {new Date(aiAnalysis.analyzedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              )}
+
+              {aiAnalysis.status === 'error' && (
+                <View style={styles.aiErrorBox}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <XCircle size={16} color={colors.destructive} />
+                    <Text style={styles.aiErrorTitle}>
+                      {language === 'tr' ? 'ANALİZ TAMAMLANAMADI' : 'ANALYSIS FAILED'}
+                    </Text>
+                  </View>
+                  <Text style={styles.aiErrorText}>{aiAnalysis.error}</Text>
+                  <TouchableOpacity style={styles.aiRetryBtn} onPress={fetchAiAnalysis}>
+                    <RefreshCw size={14} color={colors.foreground} />
+                    <Text style={styles.aiRetryBtnText}>
+                      {language === 'tr' ? 'ANALİZİ YENİLE' : 'RETRY ANALYSIS'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          )}
+
           {/* Hakem Aksiyon Paneli (Sadece Kullanıcı Hakem İse) */}
           {isArbitrator ? (
             <View style={styles.arbitrationPanel}>
@@ -332,7 +517,7 @@ export default function DisputeRoomScreen() {
                         <Text style={[styles.bubbleSender, { color: senderColor }]}>{senderName}</Text>
                         <Text style={styles.bubbleText}>{cleanContent}</Text>
                         <Text style={styles.bubbleTime}>
-                          {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {new Date(Number(msg.timestamp)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </Text>
                       </View>
                     </View>
@@ -477,4 +662,159 @@ const createStyles = (colors: any, spacing: any, radius: any, fonts: any) =>
       borderRadius: radius.md, width: 50, height: 50, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
     lockBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
     lockText: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, fontStyle: 'italic' },
+    aiCard: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: 'rgba(79, 195, 247, 0.3)',
+      padding: 16,
+      borderRadius: radius.md,
+      marginTop: 16,
+      marginBottom: 16,
+    },
+    aiHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      borderBottomWidth: 1,
+      borderBottomColor: 'rgba(79, 195, 247, 0.2)',
+      paddingBottom: 10,
+      marginBottom: 12,
+    },
+    aiTitle: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      fontWeight: '900',
+      color: '#4FC3F7',
+      letterSpacing: 1.2,
+    },
+    aiText: {
+      fontFamily: fonts.mono,
+      fontSize: 12,
+      color: colors.mutedForeground,
+      lineHeight: 18,
+    },
+    aiLoadingBox: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 16,
+      gap: 10,
+    },
+    aiLoadingText: {
+      fontFamily: fonts.mono,
+      fontSize: 12,
+      color: '#4FC3F7',
+      fontWeight: '700',
+      letterSpacing: 1,
+    },
+    aiSubText: {
+      fontFamily: fonts.sans,
+      fontSize: 11,
+      color: colors.mutedForeground,
+      textAlign: 'center',
+      lineHeight: 16,
+      paddingHorizontal: 16,
+    },
+    aiCompletedBox: {
+      gap: 12,
+    },
+    aiRecommendationRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: 'rgba(0, 0, 0, 0.2)',
+      padding: 10,
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.05)',
+      borderRadius: radius.sm,
+    },
+    aiRecLabel: {
+      fontFamily: fonts.mono,
+      fontSize: 10,
+      color: colors.mutedForeground,
+    },
+    aiDecisionBadge: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: radius.xs,
+      borderWidth: 1,
+    },
+    aiDecisionText: {
+      fontFamily: fonts.mono,
+      fontSize: 10,
+      fontWeight: '700',
+    },
+    aiReportBox: {
+      gap: 6,
+    },
+    aiReportLabel: {
+      fontFamily: fonts.mono,
+      fontSize: 10,
+      color: colors.mutedForeground,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+    },
+    aiReasoningContainer: {
+      padding: 12,
+      backgroundColor: 'rgba(5, 8, 16, 0.4)',
+      borderWidth: 1,
+      borderColor: 'rgba(79, 195, 247, 0.1)',
+      borderRadius: radius.sm,
+    },
+    aiReasoningText: {
+      fontFamily: fonts.mono,
+      fontSize: 12,
+      color: 'rgba(255, 255, 255, 0.8)',
+      lineHeight: 18,
+    },
+    aiFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 4,
+    },
+    aiFooterText: {
+      fontFamily: fonts.sans,
+      fontSize: 9,
+      color: colors.mutedForeground,
+      flex: 1,
+      marginRight: 8,
+    },
+    aiFooterDate: {
+      fontFamily: fonts.mono,
+      fontSize: 9,
+      color: colors.mutedForeground,
+    },
+    aiErrorBox: {
+      paddingVertical: 8,
+    },
+    aiErrorTitle: {
+      fontFamily: fonts.mono,
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.destructive,
+    },
+    aiErrorText: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      color: colors.mutedForeground,
+      marginBottom: 12,
+      lineHeight: 16,
+    },
+    aiRetryBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      height: 38,
+      borderWidth: 1,
+      borderColor: 'rgba(239, 68, 68, 0.2)',
+      backgroundColor: 'rgba(239, 68, 68, 0.05)',
+      borderRadius: radius.sm,
+    },
+    aiRetryBtnText: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.foreground,
+    },
   });
