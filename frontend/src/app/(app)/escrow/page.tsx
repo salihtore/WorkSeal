@@ -8,9 +8,11 @@ import { useEffect } from "react";
 import { useContracts } from "@/hooks/useContracts";
 import { mistToSui, formatTimestamp } from "@/types";
 import { useCurrentAccount } from "@mysten/dapp-kit";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function EscrowPage() {
   const account = useCurrentAccount();
+  const { t, language } = useTranslation();
   const { contracts, loading, fetchAllContracts } = useContracts(account?.address);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function EscrowPage() {
           transactions.push({
             id: `${contract.id.slice(0,6)}-${i}`,
             contractId: contract.id,
-            counterparty: isClient ? contract.freelancer || "Bekleniyor" : contract.client,
+            counterparty: isClient ? contract.freelancer || (language === "tr" ? "Bekleniyor" : "Awaiting") : contract.client,
             amount: mistToSui(m.amount),
             date: formatTimestamp(contract.created_at),
             type: "locked",
@@ -69,15 +71,15 @@ export default function EscrowPage() {
       <div className="border-b border-border px-10 pt-10 pb-10 flex items-end justify-between">
         <div>
           <p className="font-mono text-[10px] text-muted-foreground tracking-widest uppercase mb-3">
-            FİNANSAL DURUM
+            {language === "tr" ? "FİNANSAL DURUM" : "FINANCIAL STATUS"}
           </p>
           <h1 className="text-5xl font-black tracking-tight leading-none">
-            Ödemeler <span className="text-[#4FC3F7]">& Escrow</span>
+            {t("escrow_title")} <span className="text-[#4FC3F7]">& Escrow</span>
           </h1>
         </div>
         <Link href="/contracts/new">
           <Button className="h-10 px-8 bg-[#4FC3F7] text-[#050810] font-bold text-sm hover:bg-[#4FC3F7]/90">
-            Yeni Sözleşme
+            {t("con_btn_new")}
           </Button>
         </Link>
       </div>
@@ -88,7 +90,9 @@ export default function EscrowPage() {
           <div className="bg-card p-8 group hover:bg-white/[0.02] transition-colors">
             <div className="flex items-center gap-2 mb-4">
               <Shield size={16} className="text-[#4FC3F7]" />
-              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">Kilitli Tutar</p>
+              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
+                {language === "tr" ? "Kilitli Tutar" : "Locked Balance"}
+              </p>
             </div>
             <p className="text-4xl font-black font-mono text-[#4FC3F7]">
               {mistToSui(totalLocked)} <span className="text-xl text-[#4FC3F7]/50">SUI</span>
@@ -98,7 +102,9 @@ export default function EscrowPage() {
           <div className="bg-card p-8 group hover:bg-white/[0.02] transition-colors">
             <div className="flex items-center gap-2 mb-4">
               <ArrowDownLeft size={16} className="text-emerald-400" />
-              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">Serbest Bırakılan (Gelen)</p>
+              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
+                {language === "tr" ? "Serbest Bırakılan (Gelen)" : "Released (Received)"}
+              </p>
             </div>
             <p className="text-4xl font-black font-mono text-foreground">
               {mistToSui(totalReceived)} <span className="text-xl text-muted-foreground">SUI</span>
@@ -108,7 +114,9 @@ export default function EscrowPage() {
           <div className="bg-card p-8 group hover:bg-white/[0.02] transition-colors">
             <div className="flex items-center gap-2 mb-4">
               <ArrowUpRight size={16} className="text-muted-foreground" />
-              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">Gönderilen</p>
+              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
+                {language === "tr" ? "Gönderilen" : "Sent"}
+              </p>
             </div>
             <p className="text-4xl font-black font-mono text-muted-foreground">
               {mistToSui(totalSent)} <span className="text-xl text-muted-foreground/50">SUI</span>
@@ -120,24 +128,26 @@ export default function EscrowPage() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-40 gap-4">
             <Loader2 className="animate-spin text-[#4FC3F7]" size={28} />
-            <p className="font-mono text-xs text-muted-foreground tracking-widest">VERİLER YÜKLENİYOR</p>
+            <p className="font-mono text-xs text-muted-foreground tracking-widest">
+              {language === "tr" ? "VERİLER YÜKLENİYOR" : "LOADING DATA"}
+            </p>
           </div>
         ) : hasTransactions ? (
           <div className="border border-border bg-card">
             <div className="p-6 border-b border-border flex items-center justify-between">
               <h2 className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                Son İşlemler
+                {language === "tr" ? "Son İşlemler" : "Recent Transactions"}
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left font-mono">
                 <thead className="text-[10px] text-muted-foreground uppercase bg-white/[0.02] border-b border-border">
                   <tr>
-                    <th className="px-6 py-4 font-medium">İşlem ID</th>
-                    <th className="px-6 py-4 font-medium">Karşı Taraf</th>
-                    <th className="px-6 py-4 font-medium text-right">Miktar</th>
-                    <th className="px-6 py-4 font-medium">Tarih</th>
-                    <th className="px-6 py-4 font-medium">Durum</th>
+                    <th className="px-6 py-4 font-medium">{language === "tr" ? "İşlem ID" : "Transaction ID"}</th>
+                    <th className="px-6 py-4 font-medium">{language === "tr" ? "Karşı Taraf" : "Counterparty"}</th>
+                    <th className="px-6 py-4 font-medium text-right">{language === "tr" ? "Miktar" : "Amount"}</th>
+                    <th className="px-6 py-4 font-medium">{language === "tr" ? "Tarih" : "Date"}</th>
+                    <th className="px-6 py-4 font-medium">{language === "tr" ? "Durum" : "Status"}</th>
                     <th className="px-6 py-4 font-medium"></th>
                   </tr>
                 </thead>
@@ -146,7 +156,7 @@ export default function EscrowPage() {
                     <tr key={tx.id} className="hover:bg-white/[0.02] transition-colors group">
                       <td className="px-6 py-4 text-xs">{tx.id}</td>
                       <td className="px-6 py-4 text-xs text-muted-foreground">
-                        {tx.counterparty ? `${tx.counterparty.slice(0,6)}...${tx.counterparty.slice(-4)}` : "Belirsiz"}
+                        {tx.counterparty ? `${tx.counterparty.slice(0,6)}...${tx.counterparty.slice(-4)}` : (language === "tr" ? "Belirsiz" : "Unknown")}
                       </td>
                       <td className="px-6 py-4 font-bold flex justify-end items-center gap-2">
                         {tx.type === "received" ? <ArrowDownLeft size={14} className="text-emerald-400" /> : 
@@ -161,11 +171,11 @@ export default function EscrowPage() {
                       <td className="px-6 py-4">
                         {tx.status === "locked" ? (
                           <span className="text-[10px] px-2 py-1 bg-[#4FC3F7]/10 text-[#4FC3F7] border border-[#4FC3F7]/20 uppercase tracking-wider">
-                            Kilitli
+                            {language === "tr" ? "Kilitli" : "Locked"}
                           </span>
                         ) : (
                           <span className="text-[10px] px-2 py-1 bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 uppercase tracking-wider">
-                            Serbest
+                            {language === "tr" ? "Serbest" : "Released"}
                           </span>
                         )}
                       </td>
@@ -185,7 +195,9 @@ export default function EscrowPage() {
         ) : (
           <div className="flex flex-col items-center justify-center py-40 text-center border border-border bg-card">
             <span className="text-8xl font-black text-border mb-6">·</span>
-            <p className="text-muted-foreground text-sm font-mono mb-8">Henüz ödeme işleminiz yok.</p>
+            <p className="text-muted-foreground text-sm font-mono mb-8">
+              {t("escrow_no_tx")}
+            </p>
           </div>
         )}
       </div>

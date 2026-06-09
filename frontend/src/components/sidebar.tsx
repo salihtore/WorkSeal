@@ -7,8 +7,10 @@ import { cn } from "@/lib/utils";
 import { useDisconnectWallet, useCurrentAccount } from "@mysten/dapp-kit";
 import { useMemo } from "react";
 import { useContracts } from "@/hooks/useContracts";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function Sidebar() {
+  const { t, language } = useTranslation();
   const pathname = usePathname();
   const { mutate: disconnect } = useDisconnectWallet();
   const account = useCurrentAccount();
@@ -25,19 +27,19 @@ export default function Sidebar() {
 
     if (isArbitrator) {
       return [
-        { href: "/arbitrator", label: "Hakem Portalı", icon: Gavel },
-        { href: "/profile", label: "Profil", icon: User },
+        { href: "/arbitrator", labelKey: "nav_arbitrator" as const, icon: Gavel },
+        { href: "/profile", labelKey: "nav_profile" as const, icon: User },
       ];
     }
 
     return [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/explore", label: "Keşfet", icon: Search },
-      { href: "/contracts", label: "Sözleşmeler", icon: FileText },
-      { href: "/escrow", label: "Ödemeler", icon: Shield },
-      { href: "/disputes", label: "Anlaşmazlıklar", icon: AlertTriangle },
-      { href: "/invoices", label: "Faturalar", icon: Receipt },
-      { href: "/profile", label: "Profil", icon: User },
+      { href: "/dashboard", labelKey: "nav_dashboard" as const, icon: LayoutDashboard },
+      { href: "/explore", labelKey: "nav_explore" as const, icon: Search },
+      { href: "/contracts", labelKey: "nav_contracts" as const, icon: FileText },
+      { href: "/escrow", labelKey: "nav_escrow" as const, icon: Shield },
+      { href: "/disputes", labelKey: "nav_disputes" as const, icon: AlertTriangle },
+      { href: "/invoices", labelKey: "nav_invoices" as const, icon: Receipt },
+      { href: "/profile", labelKey: "nav_profile" as const, icon: User },
     ];
   }, [isArbitrator, loading]);
 
@@ -57,7 +59,7 @@ export default function Sidebar() {
             <Loader2 size={16} className="animate-spin text-muted-foreground/40" />
           </div>
         ) : (
-          navItems.map(({ href, label, icon: Icon }) => {
+          navItems.map(({ href, labelKey, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(href + "/");
             return (
               <Link
@@ -75,7 +77,7 @@ export default function Sidebar() {
                   <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-[#4FC3F7]" />
                 )}
                 <Icon size={16} strokeWidth={active ? 2 : 1.5} />
-                {label}
+                {t(labelKey)}
               </Link>
             );
           })
@@ -86,15 +88,17 @@ export default function Sidebar() {
       {account && (
         <div className="px-3 py-4 border-t border-border">
           <div className="px-3 py-3 bg-background border border-border">
-            <p className="font-mono text-[10px] text-[#4FC3F7]/60 mb-1">BAĞLI CÜZDAN</p>
+            <p className="font-mono text-[10px] text-[#4FC3F7]/60 mb-1">
+              {language === "tr" ? "BAĞLI CÜZDAN" : "CONNECTED WALLET"}
+            </p>
             <p className="font-mono text-xs text-muted-foreground truncate">
               {account.address.slice(0, 8)}...{account.address.slice(-6)}
             </p>
             <button
               onClick={handleLogout}
-              className="mt-2 text-[10px] text-muted-foreground hover:text-destructive transition-colors font-mono"
+              className="mt-2 text-[10px] text-muted-foreground hover:text-destructive transition-colors font-mono cursor-pointer"
             >
-              Bağlantıyı Kes
+              {t("disconnect_wallet")}
             </button>
           </div>
         </div>

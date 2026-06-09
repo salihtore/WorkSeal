@@ -48,6 +48,7 @@ import {
 import { mistToSui } from "@/types";
 import { useCurrentAccount } from "@mysten/dapp-kit";
 import { useWorkSealTransactions } from "@/hooks/useWorkSealTransactions";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const AI_BACKEND_URL = process.env.NEXT_PUBLIC_AI_BACKEND_URL || "http://localhost:3001";
 
@@ -64,34 +65,33 @@ interface AiAnalysis {
 
 const DECISION_META = {
   RESUME: {
-    label: "Contract Resumed",
-    labelTr: "Sözleşme Devam Ediyor",
+    key: "ai_dec_resume" as const,
     color: "text-blue-400",
     bg: "bg-blue-400/10 border-blue-400/20",
     icon: RotateCcw,
   },
   FREELANCER_WINS: {
-    label: "Freelancer Won",
-    labelTr: "Freelancer Haklı",
+    key: "ai_dec_freelancer" as const,
     color: "text-emerald-400",
     bg: "bg-emerald-400/10 border-emerald-400/20",
     icon: CheckCircle2,
   },
   CLIENT_WINS: {
-    label: "Client Won",
-    labelTr: "Müşteri Haklı",
+    key: "ai_dec_client" as const,
     color: "text-amber-400",
     bg: "bg-amber-400/10 border-amber-400/20",
     icon: XCircle,
   },
 };
 
-const formatTimestamp = (ts: number | string) => {
+const formatTimestamp = (ts: number | string, language: string) => {
   const date = new Date(Number(ts));
-  return date.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const locale = language === "en" ? "en-US" : "tr-TR";
+  return date.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
 export default function ContractDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { t, language } = useTranslation();
   const resolvedParams = use(params);
   const contractId = resolvedParams.id;
 
@@ -171,10 +171,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
         contract_id: contractId, 
         winner: winnerAddr
       });
-      alert("Anlaşmazlık hakem tarafından çözüldü ve fonlar aktarıldı.");
+      alert(t("room_alert_success"));
       window.location.reload();
     } catch (e: any) {
-      alert("Hata: " + e.message);
+      alert((language === "tr" ? "Hata: " : "Error: ") + e.message);
     } finally {
       setIsActionLoading(null);
     }
@@ -185,10 +185,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
     try {
       setIsActionLoading(888);
       await resumeContractArbitrator({ contract_id: contractId });
-      alert("Süreç devam ettiriliyor. Sözleşme tekrar aktif duruma getirildi.");
+      alert(language === "tr" ? "Süreç devam ettiriliyor. Sözleşme tekrar aktif duruma getirildi." : "Process resumed. Contract has been reactivated.");
       window.location.reload();
     } catch (e: any) {
-      alert("Hata: " + e.message);
+      alert((language === "tr" ? "Hata: " : "Error: ") + e.message);
     } finally {
       setIsActionLoading(null);
     }
@@ -200,7 +200,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
 
   const handleSubmitProof = async (milestoneIndex: number) => {
     if (!proofForm.link) {
-      alert("Lütfen bir çalışma linki ekleyin.");
+      alert(language === "tr" ? "Lütfen bir çalışma linki ekleyin." : "Please provide a work link.");
       return;
     }
 
@@ -215,10 +215,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
       
       setIsProofOpen(false);
       setProofForm({ link: "", notes: "" });
-      alert("Başarılı! İş kanıtı zincire işlendi ve müşteri onayına gönderildi.");
+      alert(t("det_alert_deliver_success"));
       window.location.reload();
     } catch (e: any) {
-      alert("Hata oluştu: " + e.message);
+      alert((language === "tr" ? "Hata oluştu: " : "An error occurred: ") + e.message);
     } finally {
       setIsSubmittingProof(false);
     }
@@ -228,26 +228,26 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
     try {
       setIsActionLoading(index);
       await approveAndReleaseFunds({ contract_id: contractId, milestone_index: index });
-      alert("Ödeme başarıyla serbest bırakıldı!");
+      alert(t("det_alert_approve_success"));
       window.location.reload();
     } catch (e: any) {
-      alert("Hata: " + e.message);
+      alert((language === "tr" ? "Hata: " : "Error: ") + e.message);
     } finally {
       setIsActionLoading(null);
     }
   };
 
   const handleReject = async (index: number) => {
-    const reason = prompt("Revize isteme nedeninizi kısaca yazın:");
+    const reason = prompt(language === "tr" ? "Revize isteme nedeninizi kısaca yazın:" : "Briefly state your reason for requesting revision:");
     if (!reason) return;
     
     try {
       setIsActionLoading(index);
       await rejectMilestone({ contract_id: contractId, milestone_index: index, reason });
-      alert("Aşama reddedildi ve freelancer'a geri gönderildi.");
+      alert(t("det_alert_reject_success"));
       window.location.reload();
     } catch (e: any) {
-      alert("Hata: " + e.message);
+      alert((language === "tr" ? "Hata: " : "Error: ") + e.message);
     } finally {
       setIsActionLoading(null);
     }
@@ -257,10 +257,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
     try {
       setIsSubmittingProof(true);
       await takeJob(contractId);
-      alert("İş başarıyla alındı! Artık çalışmaya başlayabilirsin.");
+      alert(t("det_alert_take_job_success"));
       window.location.reload();
     } catch (e: any) {
-      alert("Hata: " + e.message);
+      alert((language === "tr" ? "Hata: " : "Error: ") + e.message);
     } finally {
       setIsSubmittingProof(false);
     }
@@ -278,10 +278,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
         await sendPrivateMessage({ contract_id: contractId, content: chatInput, target_role });
       }
       setChatInput("");
-      alert("Mesaj gönderildi!");
+      alert(language === "tr" ? "Mesaj gönderildi!" : "Message sent!");
       window.location.reload();
     } catch (e: any) {
-      alert("Mesaj gönderilemedi: " + e.message);
+      alert((language === "tr" ? "Mesaj gönderilemedi: " : "Message could not be sent: ") + e.message);
     } finally {
       setIsSendingMessage(false);
     }
@@ -292,10 +292,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
     try {
       setIsSubmittingProof(true); 
       await fundContract({ contract_id: contractId, amount: contract.total_budget });
-      alert("Sözleşme başarıyla fonlandı! Escrow artık güvende.");
+      alert(t("det_alert_fund_success"));
       window.location.reload();
     } catch (e: any) {
-      alert("Hata: " + e.message);
+      alert((language === "tr" ? "Hata: " : "Error: ") + e.message);
     } finally {
       setIsSubmittingProof(false);
     }
@@ -307,25 +307,27 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
     try {
       setIsSubmittingProof(true);
       await raiseDispute({ contract_id: contractId, reason: disputeReason });
-      alert("Anlaşmazlık (İhtilaf) süreci başlatıldı. Platform yöneticileri sürece dahil edilecektir.");
+      alert(t("det_alert_dispute_success"));
       setIsDisputeOpen(false);
       window.location.reload();
     } catch (e: any) {
-      alert("Hata: " + e.message);
+      alert((language === "tr" ? "Hata: " : "Error: ") + e.message);
     } finally {
       setIsSubmittingProof(false);
     }
   };
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4">
       <Loader2 className="animate-spin text-primary" size={32} />
+      <span className="font-mono text-xs text-muted-foreground">{t("det_loading")}</span>
     </div>
   );
 
   if (error || !contract) return (
-    <div className="min-h-screen flex items-center justify-center text-destructive">
-      Sözleşme bulunamadı veya yüklenirken bir hata oluştu.
+    <div className="min-h-screen flex flex-col items-center justify-center text-destructive gap-4">
+      <p className="font-bold text-xl">{t("det_not_found")}</p>
+      <p className="text-sm text-muted-foreground">{t("det_not_found_desc")}</p>
     </div>
   );
 
@@ -364,7 +366,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
         <div>
           <div className="flex items-center gap-3 mb-3">
             <p className="font-mono text-[10px] text-muted-foreground tracking-widest uppercase">
-              SÖZLEŞME: <span className="text-[#4FC3F7]/60">{contractId.slice(0,14)}...</span>
+              {language === "tr" ? "SÖZLEŞME" : "CONTRACT"}: <span className="text-[#4FC3F7]/60">{contractId.slice(0,14)}...</span>
             </p>
             <Badge className={`font-mono text-[10px] px-2 py-0.5 rounded-sm ${
               contract.status === 0 ? "bg-yellow-500/10 text-yellow-500 border-none" :
@@ -373,10 +375,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
               contract.status === 3 ? "bg-destructive/10 text-destructive border-none" :
               "bg-muted text-muted-foreground border-none"
             }`}>
-              {contract.status === 0 ? "ÖDEME BEKLİYOR" : 
-               contract.status === 1 ? "ESCROW AKTİF" : 
-               contract.status === 2 ? "TAMAMLANDI" : 
-               contract.status === 3 ? "ANLAŞMAZLIK" : "İPTAL EDİLDİ"}
+              {contract.status === 0 ? (language === "tr" ? "ÖDEME BEKLİYOR" : "AWAITING FUNDING") : 
+               contract.status === 1 ? (language === "tr" ? "ESCROW AKTİF" : "ESCROW ACTIVE") : 
+               contract.status === 2 ? (language === "tr" ? "TAMAMLANDI" : "COMPLETED") : 
+               contract.status === 3 ? (language === "tr" ? "ANLAŞMAZLIK" : "UNDER DISPUTE") : (language === "tr" ? "İPTAL EDİLDİ" : "CANCELLED")}
             </Badge>
           </div>
           <h1 className="text-5xl font-black tracking-tight leading-none">
@@ -392,7 +394,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                 className="h-10 px-6 bg-yellow-600 text-[#050810] font-bold text-sm hover:bg-yellow-700 gap-2 rounded-none"
               >
                 {isSubmittingProof ? <Loader2 size={16} className="animate-spin" /> : <Shield size={16} />} 
-                Sözleşmeyi Fonla ({mistToSui(contract.total_budget.toString())} SUI)
+                {language === "tr" ? "Sözleşmeyi Fonla" : "Fund Contract"} ({mistToSui(contract.total_budget.toString())} SUI)
               </Button>
             )}
 
@@ -401,7 +403,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
               onClick={() => setActiveTab(activeTab === "chat" ? "details" : "chat")}
             >
               <MessageSquare size={16} /> 
-              {activeTab === "chat" ? "Sözleşme Detayları" : "Mesaj Gönder"}
+              {activeTab === "chat" ? (language === "tr" ? "Sözleşme Detayları" : "Contract Details") : (language === "tr" ? "Mesaj Gönder" : "Send Message")}
               {(contract.messages?.length || 0) > 0 && activeTab !== "chat" && (
                 <Badge className="ml-2 bg-[#4FC3F7] text-[#050810] px-1.5 py-0.5 h-auto text-[10px] rounded-sm font-mono border-none">
                   {contract.messages.length}
@@ -414,7 +416,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                 onClick={handleTakeJob}
                 className="h-10 px-6 bg-emerald-400 text-[#050810] font-bold text-sm hover:bg-emerald-500 gap-2 rounded-none"
               >
-                <CheckCircle2 size={16} /> İşi Üstlen
+                <CheckCircle2 size={16} /> {t("det_btn_take_job")}
               </Button>
             )}
 
@@ -424,19 +426,19 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                 className={`h-10 px-6 font-bold text-sm gap-2 rounded-none transition-colors ${!isProofOpen ? "bg-[#4FC3F7] text-[#050810] hover:bg-[#4FC3F7]/90" : "bg-card border border-border text-foreground hover:bg-white/5"}`}
               >
                 <UploadCloud size={16} /> 
-                {isProofOpen ? "Kanıt Panelini Kapat" : "İş Kanıtı Yükle"}
+                {isProofOpen ? (language === "tr" ? "Kanıt Panelini Kapat" : "Close Proof Panel") : (language === "tr" ? "İş Kanıtı Yükle" : "Upload Proof of Work")}
               </Button>
             )}
 
             {isFreelancer && contract.status === 0 && (
               <div className="flex items-center gap-2 px-4 h-10 bg-yellow-500/10 border border-yellow-500/20 text-yellow-600 text-xs font-mono font-bold animate-pulse">
-                <Clock size={14} /> MÜŞTERİNİN ÖDEME YAPMASI BEKLENİYOR
+                <Clock size={14} /> {language === "tr" ? "MÜŞTERİNİN ÖDEME YAPMASI BEKLENİYOR" : "WAITING FOR CLIENT PAYMENT"}
               </div>
             )}
 
             {isFreelancer && contract.status === 1 && !activeMilestone && (
               <div className="flex items-center gap-2 px-4 h-10 bg-[#4FC3F7]/10 border border-[#4FC3F7]/20 text-[#4FC3F7] text-xs font-mono font-bold">
-                <CheckCircle2 size={14} /> TÜM AŞAMALAR TAMAMLANDI
+                <CheckCircle2 size={14} /> {language === "tr" ? "TÜM AŞAMALAR TAMAMLANDI" : "ALL MILESTONES COMPLETED"}
               </div>
             )}
 
@@ -445,7 +447,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                 onClick={() => setIsDisputeOpen(true)}
                 className="h-10 px-6 bg-transparent border border-destructive/50 text-destructive font-bold text-sm hover:bg-destructive/10 gap-2 rounded-none"
               >
-                <ShieldAlert size={16} /> Sorun Bildir
+                <ShieldAlert size={16} /> {language === "tr" ? "Sorun Bildir" : "Report Issue"}
               </Button>
             )}
           </div>
@@ -459,11 +461,11 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                 <div className="p-4 border-b border-border bg-secondary/5">
                   <div className="flex items-center justify-between mb-4">
                     <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                      <MessageSquare size={14} className="text-[#4FC3F7]" /> İLETİŞİM MERKEZİ
+                      <MessageSquare size={14} className="text-[#4FC3F7]" /> {t("det_chat_title").toUpperCase()}
                     </p>
                     {contract.arbitrator && (
                       <Badge className="font-mono text-[10px] bg-[#4FC3F7]/5 text-[#4FC3F7] border border-[#4FC3F7]/20 rounded-sm">
-                        HAKEM MÜDAHALE EDİYOR
+                        {language === "tr" ? "HAKEM MÜDAHALE EDİYOR" : "ARBITER INTERVENING"}
                       </Badge>
                     )}
                   </div>
@@ -475,7 +477,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                         onClick={() => setChatChannel("group")}
                         className={`flex-1 font-mono text-[10px] py-3 tracking-widest uppercase transition-all ${chatChannel === "group" ? "bg-[#4FC3F7] text-[#050810] font-bold" : "bg-card text-muted-foreground hover:bg-white/5"}`}
                       >
-                        Genel Sohbet
+                        {t("det_chat_tab_general")}
                       </button>
                       
                       {(isClient || isArbitrator) && (
@@ -483,7 +485,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                           onClick={() => setChatChannel("client_arb")}
                           className={`flex-1 font-mono text-[10px] py-3 tracking-widest uppercase transition-all ${chatChannel === "client_arb" ? "bg-[#4FC3F7] text-[#050810] font-bold" : "bg-card text-muted-foreground hover:bg-white/5"}`}
                         >
-                          Hakem & Müşteri
+                          {t("det_chat_tab_client_arb")}
                         </button>
                       )}
 
@@ -492,7 +494,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                           onClick={() => setChatChannel("freelancer_arb")}
                           className={`flex-1 font-mono text-[10px] py-3 tracking-widest uppercase transition-all ${chatChannel === "freelancer_arb" ? "bg-[#4FC3F7] text-[#050810] font-bold" : "bg-card text-muted-foreground hover:bg-white/5"}`}
                         >
-                          Hakem & Freelancer
+                          {t("det_chat_tab_freelancer_arb")}
                         </button>
                       )}
                     </div>
@@ -504,7 +506,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                   {chatChannel !== "group" && (
                     <div className="bg-[#4FC3F7]/5 border border-[#4FC3F7]/20 p-3 text-center mb-4">
                       <p className="font-mono text-[10px] text-[#4FC3F7] uppercase tracking-widest flex items-center justify-center gap-1.5">
-                        <ShieldCheck size={12} /> BU KANAL SADECE HAKEM VE {chatChannel === "client_arb" ? "MÜŞTERİ" : "FREELANCER"} ARASINDA ÖZELDİR.
+                        <ShieldCheck size={12} /> {language === "tr" ? `BU KANAL SADECE HAKEM VE ${chatChannel === "client_arb" ? "MÜŞTERİ" : "FREELANCER"} ARASINDA ÖZELDİR.` : `THIS CHANNEL IS PRIVATE BETWEEN THE ARBITER AND ${chatChannel === "client_arb" ? "CLIENT" : "FREELANCER"}.`}
                       </p>
                     </div>
                   )}
@@ -518,7 +520,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                       return (
                         <div className="h-full flex flex-col items-center justify-center text-center opacity-50 space-y-3">
                           <span className="text-8xl font-black text-border mb-2 block">·</span>
-                          <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest">Henüz mesaj yok.</p>
+                          <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest">{language === "tr" ? "Henüz mesaj yok." : "No messages yet."}</p>
                         </div>
                       );
                     }
@@ -535,7 +537,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                             {msg.content}
                           </div>
                           <div className="flex items-center gap-2 mt-1 px-1">
-                            {!isMe && <span className="text-[10px] font-mono text-muted-foreground">{isArb ? "HAKEM" : msg.sender.slice(0, 6)}...</span>}
+                            {!isMe && <span className="text-[10px] font-mono text-muted-foreground">{isArb ? (language === "tr" ? "HAKEM" : "ARBITER") : msg.sender.slice(0, 6)}...</span>}
                             <span className="text-[10px] text-muted-foreground">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           </div>
                         </div>
@@ -549,7 +551,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                     <>
                       <div className="flex gap-2">
                         <Input 
-                          placeholder={chatChannel === "group" ? "Genel kanala mesaj yaz..." : "Özel mesaj yaz..."}
+                          placeholder={chatChannel === "group" ? t("det_chat_placeholder_general") : t("det_chat_placeholder_private")}
                           value={chatInput}
                           onChange={(e) => setChatInput(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
@@ -561,19 +563,19 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                           disabled={isSendingMessage || !chatInput.trim()}
                           className="bg-[#4FC3F7] text-[#050810] h-10 px-6 font-bold rounded-none hover:bg-[#4FC3F7]/90 uppercase tracking-wider"
                         >
-                          {isSendingMessage ? <Loader2 size={16} className="animate-spin" /> : "Gönder"}
+                          {isSendingMessage ? <Loader2 size={16} className="animate-spin" /> : (language === "tr" ? "Gönder" : "Send")}
                         </Button>
                       </div>
                       <p className="text-[10px] text-muted-foreground mt-3 text-center font-mono uppercase tracking-widest">
                         {chatChannel === "group" 
-                          ? "* Bu mesaj tüm taraflar tarafından görülebilir." 
-                          : "* Bu mesaj sadece yetkili taraflara gösterilir."}
+                          ? (language === "tr" ? "* Bu mesaj tüm taraflar tarafından görülebilir." : "* This message is visible to all parties.")
+                          : (language === "tr" ? "* Bu mesaj sadece yetkili taraflara gösterilir." : "* This message is only shown to authorized parties.")}
                       </p>
                     </>
                   ) : (
                     <div className="p-3 bg-destructive/10 border border-destructive/20 text-center">
                       <p className="text-xs text-destructive font-bold font-mono tracking-widest flex items-center justify-center gap-2 uppercase">
-                        <XCircle size={14} /> Mesaj göndermek için yetkiniz yok.
+                        <XCircle size={14} /> {language === "tr" ? "Mesaj göndermek için yetkiniz yok." : "You do not have permission to send messages."}
                       </p>
                     </div>
                   )}
@@ -587,46 +589,46 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                     <div className="px-8 py-5 border-b border-[#4FC3F7]/20 flex items-center gap-3">
                       <UploadCloud size={16} className="text-[#4FC3F7]" />
                       <p className="font-mono text-xs text-[#4FC3F7] uppercase tracking-widest font-bold">
-                        İş Kanıtı (Proof of Work) Sun
+                        {language === "tr" ? "İş Kanıtı (Proof of Work) Sun" : "Submit Proof of Work"}
                       </p>
                     </div>
                     
                     <div className="p-8 space-y-6">
                       <div>
-                        <Label className="text-xs font-mono uppercase tracking-widest mb-3 block text-muted-foreground">Teslimat Linki</Label>
+                        <Label className="text-xs font-mono uppercase tracking-widest mb-3 block text-muted-foreground">{t("det_ms_proof")}</Label>
                         <div className="relative">
                           <LinkIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                           <Input 
-                            placeholder="GitHub, Figma, Vercel veya Dosya Linki" 
+                            placeholder={t("det_placeholder_proof_url")} 
                             value={proofForm.link}
                             onChange={(e) => setProofForm({...proofForm, link: e.target.value})}
                             className="pl-10 bg-background border-border focus-visible:ring-[#4FC3F7] h-12 rounded-none font-mono text-sm" 
                           />
                         </div>
                         <p className="text-[10px] font-mono text-muted-foreground mt-2 uppercase tracking-wider">
-                          * Müşterinin işi kontrol edebileceği bir URL adresi girin.
+                          {language === "tr" ? "* Müşterinin işi kontrol edebileceği bir URL adresi girin." : "* Enter a URL where the client can verify the work."}
                         </p>
                       </div>
                       <div>
-                        <Label className="text-xs font-mono uppercase tracking-widest mb-3 block text-muted-foreground">Müşteriye Notlar</Label>
+                        <Label className="text-xs font-mono uppercase tracking-widest mb-3 block text-muted-foreground">{language === "tr" ? "Müşteriye Notlar" : "Notes to Client"}</Label>
                         <Textarea 
-                          placeholder="Neler yapıldı? Önemli detayları buraya yazabilirsiniz..." 
+                          placeholder={t("det_placeholder_proof_notes")} 
                           value={proofForm.notes}
                           onChange={(e) => setProofForm({...proofForm, notes: e.target.value})}
                           className="bg-background border-border focus-visible:ring-[#4FC3F7] min-h-32 resize-none rounded-none text-sm font-mono" 
                         />
                       </div>
                       <div className="pt-4 flex justify-end gap-3 border-t border-[#4FC3F7]/20">
-                        <Button variant="ghost" onClick={() => setIsProofOpen(false)} className="hover:bg-white/5 rounded-none font-mono uppercase tracking-wider text-xs">İptal</Button>
+                        <Button variant="ghost" onClick={() => setIsProofOpen(false)} className="hover:bg-white/5 rounded-none font-mono uppercase tracking-wider text-xs">{t("cancel")}</Button>
                         <Button 
                           onClick={() => handleSubmitProof(activeMilestone.originalIndex)}
                           disabled={isSubmittingProof}
                           className="gap-2 bg-[#4FC3F7] text-[#050810] hover:bg-[#4FC3F7]/90 px-8 h-10 font-bold rounded-none uppercase tracking-wider text-xs"
                         >
                           {isSubmittingProof ? (
-                            <> <Loader2 size={16} className="animate-spin" /> İŞLEM YAPILIYOR...</>
+                            <> <Loader2 size={16} className="animate-spin" /> {language === "tr" ? "İŞLEM YAPILIYOR..." : "PROCESSING..."}</>
                           ) : (
-                            <> <CheckCircle2 size={16} /> KANITI ZİNCİRE İŞLE</>
+                            <> <CheckCircle2 size={16} /> {language === "tr" ? "KANITI ZİNCİRE İŞLE" : "SUBMIT PROOF ON-CHAIN"}</>
                           )}
                         </Button>
                       </div>
@@ -644,12 +646,12 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                     <div className="relative z-10">
                       <div className="flex items-center justify-between px-8 py-5 border-b border-destructive/20">
                         <p className="font-mono text-xs text-destructive uppercase tracking-widest font-bold flex items-center gap-2">
-                          <Gavel size={14} /> HAKEM VE UYUŞMAZLIK YÖNETİMİ
+                          <Gavel size={14} /> {language === "tr" ? "HAKEM VE UYUŞMAZLIK YÖNETİMİ" : "ARBITER & DISPUTE MANAGEMENT"}
                         </p>
                         {contract.arbitrator ? (
-                          <Badge className="font-mono text-[10px] bg-emerald-500/10 text-emerald-500 border-none rounded-sm px-2 py-0.5">BAĞIMSIZ HAKEM ATANDI</Badge>
+                          <Badge className="font-mono text-[10px] bg-emerald-500/10 text-emerald-500 border-none rounded-sm px-2 py-0.5">{language === "tr" ? "BAĞIMSIZ HAKEM ATANDI" : "INDEPENDENT ARBITER ASSIGNED"}</Badge>
                         ) : (
-                          <Badge className="font-mono text-[10px] bg-destructive/10 text-destructive border-none rounded-sm px-2 py-0.5">HAKEM ATANIYOR...</Badge>
+                          <Badge className="font-mono text-[10px] bg-destructive/10 text-destructive border-none rounded-sm px-2 py-0.5">{language === "tr" ? "HAKEM ATANIYOR..." : "ASSIGNING ARBITER..."}</Badge>
                         )}
                       </div>
 
@@ -658,14 +660,14 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-[#4FC3F7]/20">
                           <Brain size={16} className="text-[#4FC3F7]" />
                           <h4 className="font-black text-xs uppercase tracking-wider text-[#4FC3F7]">
-                            AI ARBITRATOR UYUŞMAZLIK RAPORU
+                            {t("ai_report_title")}
                           </h4>
                           {polling && <Loader2 size={12} className="animate-spin text-[#4FC3F7] ml-auto" />}
                         </div>
 
                         {aiAnalysis.status === "not_started" && (
                           <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-                            Yapay zeka uyuşmazlık analizi bekleniyor...
+                            {t("ai_waiting")}
                           </p>
                         )}
 
@@ -677,9 +679,9 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                               </div>
                               <div className="absolute inset-0 rounded-full border border-[#4FC3F7]/20 animate-ping" />
                             </div>
-                            <p className="font-mono text-xs text-[#4FC3F7] tracking-widest font-bold">UYUŞMAZLIK ANALİZ EDİLİYOR...</p>
+                            <p className="font-mono text-xs text-[#4FC3F7] tracking-widest font-bold">{t("ai_analyzing")}</p>
                             <p className="text-[10px] text-muted-foreground max-w-sm">
-                              Sözleşme detayları, yüklenen kanıtlar ve mesaj geçmişi Gemini yapay zekası tarafından inceleniyor.
+                              {t("ai_analyzing_desc")}
                             </p>
                           </div>
                         )}
@@ -688,25 +690,25 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                           <div className="space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-black/40 border border-white/5">
                               <div className="flex items-center gap-2">
-                                <span className="font-mono text-[10px] text-muted-foreground uppercase">AI KARAR TAVSİYESİ:</span>
+                                <span className="font-mono text-[10px] text-muted-foreground uppercase">{t("ai_rec_label")}</span>
                                 {aiAnalysis.decision && DECISION_META[aiAnalysis.decision] && (
                                   <Badge className={`font-mono text-[10px] px-2.5 py-1 rounded-none uppercase tracking-wider border-none ${DECISION_META[aiAnalysis.decision].bg} ${DECISION_META[aiAnalysis.decision].color}`}>
-                                    {DECISION_META[aiAnalysis.decision].labelTr}
+                                    {t(DECISION_META[aiAnalysis.decision].key)}
                                   </Badge>
                                 )}
                               </div>
                             </div>
                             
                             <div className="space-y-1.5">
-                              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">Gerekçeli Rapor:</p>
+                              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">{t("ai_reasoned_report")}</p>
                               <div className="p-4 border border-[#4FC3F7]/10 bg-[#050810]/40 text-xs text-foreground/80 leading-relaxed font-mono whitespace-pre-wrap">
                                 {aiAnalysis.reasoning}
                               </div>
                             </div>
 
                             <div className="flex justify-between items-center text-[9px] text-muted-foreground font-mono">
-                              <span>* Rapor yapay zeka tavsiyesidir. Nihai karar insan hakem tarafından verilir.</span>
-                              <span>{aiAnalysis.analyzedAt ? new Date(aiAnalysis.analyzedAt).toLocaleString('tr-TR') : ""}</span>
+                              <span>{t("ai_disclaimer")}</span>
+                              <span>{aiAnalysis.analyzedAt ? new Date(aiAnalysis.analyzedAt).toLocaleString(language === "en" ? "en-US" : "tr-TR") : ""}</span>
                             </div>
                           </div>
                         )}
@@ -715,7 +717,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                           <div className="space-y-2">
                             <div className="flex items-center gap-2 text-destructive">
                               <XCircle size={14} />
-                              <span className="font-mono text-xs font-bold uppercase tracking-wider">Analiz Tamamlanamadı</span>
+                              <span className="font-mono text-xs font-bold uppercase tracking-wider">{t("ai_failed")}</span>
                             </div>
                             <p className="text-[10px] text-muted-foreground font-mono">{aiAnalysis.error}</p>
                             <Button
@@ -724,7 +726,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                               className="w-full text-xs gap-1.5 border-destructive/20 hover:bg-destructive/10 rounded-none bg-background font-mono uppercase tracking-wider"
                               onClick={fetchAiAnalysis}
                             >
-                              <RefreshCw size={12} /> Analizi Yenile
+                              <RefreshCw size={12} /> {t("ai_refresh")}
                             </Button>
                           </div>
                         )}
@@ -734,28 +736,28 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                         <div className="p-12 text-center space-y-4">
                           <Loader2 className="animate-spin text-destructive mx-auto" size={32} />
                           <div className="space-y-1">
-                            <p className="font-black text-xl text-destructive tracking-tight">SİSTEM HAKEM ATIYOR</p>
+                            <p className="font-black text-xl text-destructive tracking-tight">{language === "tr" ? "SİSTEM HAKEM ATIYOR" : "SYSTEM ASSIGNING ARBITER"}</p>
                             <p className="font-mono text-[10px] text-muted-foreground max-w-xs mx-auto uppercase tracking-widest">
-                              Manipülasyonu önlemek için bağımsız bir hakem otomatik olarak atanmaktadır.
+                              {language === "tr" ? "Manipülasyonu önlemek için bağımsız bir hakem otomatik olarak atanmaktadır." : "An independent arbiter is assigned automatically to prevent manipulation."}
                             </p>
                           </div>
                         </div>
                       ) : (
                         <div className="p-8 space-y-6 text-center">
                            <div>
-                             <h3 className="text-3xl font-black text-destructive tracking-tight">SİSTEM HAKEMİ ATANDI</h3>
+                             <h3 className="text-3xl font-black text-destructive tracking-tight">{language === "tr" ? "SİSTEM HAKEMİ ATANDI" : "SYSTEM ARBITER ASSIGNED"}</h3>
                              <p className="font-mono text-xs text-foreground mt-2 uppercase tracking-widest">
-                               BAĞIMSIZ SİSTEM HAKEMİ
+                               {t("det_label_arbitrator_sys")}
                              </p>
                              <p className="font-mono text-[10px] text-muted-foreground mt-4 uppercase tracking-wider">
-                               * Hakem ücreti (%2) otomatik olarak haksız bulunan tarafın bakiyesinden düşülecektir.
+                               {language === "tr" ? "* Hakem ücreti (%2) otomatik olarak haksız bulunan tarafın bakiyesinden düşülecektir." : "* Arbiter fee (2%) will be automatically deducted from the losing party's balance."}
                              </p>
                            </div>
 
                            {account?.address?.toLowerCase() === contract.arbitrator?.toLowerCase() && (
                              <div className="pt-8 border-t border-destructive/20 max-w-xl mx-auto">
                                <p className="font-mono text-xs text-destructive font-bold mb-6 flex items-center justify-center gap-2 uppercase tracking-widest">
-                                 <UserCheck size={14} /> KARAR VERME YETKİNİZ VAR
+                                 <UserCheck size={14} /> {language === "tr" ? "KARAR VERME YETKİNİZ VAR" : "YOU HAVE DECISION AUTHORITY"}
                                </p>
                                <div className="grid grid-cols-2 gap-4">
                                   <Button 
@@ -764,16 +766,16 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                                     disabled={isActionLoading === 999}
                                     className="flex-col h-auto py-6 gap-2 border-destructive/30 hover:bg-destructive/10 rounded-none bg-background"
                                   >
-                                    <span className="text-destructive font-black text-lg tracking-tight">MÜŞTERİ HAKLI</span>
-                                    <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">İade Et (%2 Kesintiyle)</span>
+                                    <span className="text-destructive font-black text-lg tracking-tight">{t("ai_dec_client")}</span>
+                                    <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">{language === "tr" ? "İade Et (%2 Kesintiyle)" : "Refund (with 2% Fee)"}</span>
                                   </Button>
                                   <Button 
                                     onClick={() => handleResolveDispute("freelancer")}
                                     disabled={isActionLoading === 999}
                                     className="flex-col h-auto py-6 gap-2 bg-emerald-500 hover:bg-emerald-600 rounded-none text-[#050810]"
                                   >
-                                    <span className="font-black text-lg tracking-tight">FREELANCER HAKLI</span>
-                                    <span className="font-mono text-[10px] uppercase tracking-widest opacity-80">Öde (%2 Kesintiyle)</span>
+                                    <span className="font-black text-lg tracking-tight">{t("ai_dec_freelancer")}</span>
+                                    <span className="font-mono text-[10px] uppercase tracking-widest opacity-80">{language === "tr" ? "Öde (%2 Kesintiyle)" : "Pay (with 2% Fee)"}</span>
                                   </Button>
                                </div>
                                <div className="mt-4 pt-4 border-t border-destructive/20">
@@ -783,10 +785,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                                     className="w-full h-12 gap-2 bg-transparent border border-destructive text-destructive hover:bg-destructive/10 rounded-none font-bold uppercase tracking-wider text-xs"
                                   >
                                     {isActionLoading === 888 ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />}
-                                    ANLAŞMAZLIĞI KAPAT, İŞİ DEVAM ETTİR
+                                    {language === "tr" ? "ANLAŞMAZLIĞI KAPAT, İŞİ DEVAM ETTİR" : "CLOSE DISPUTE, RESUME CONTRACT"}
                                   </Button>
                                   <p className="font-mono text-[10px] text-muted-foreground mt-3 text-center uppercase tracking-widest">
-                                    * Bu seçenek iş henüz teslim edilmediyse veya revize gerekiyorsa kullanılır.
+                                    {language === "tr" ? "* Bu seçenek iş henüz teslim edilmediyse veya revize gerekiyorsa kullanılır." : "* This option is used if the work is not yet delivered or revisions are needed."}
                                   </p>
                                </div>
                              </div>
@@ -800,7 +802,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                 <div className="border border-border bg-card">
                   <div className="px-8 py-5 border-b border-border">
                     <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                      <FileText size={14} className="text-[#4FC3F7]" /> İŞ TANIMI
+                      <FileText size={14} className="text-[#4FC3F7]" /> {language === "tr" ? "İŞ TANIMI" : "SCOPE OF WORK"}
                     </p>
                   </div>
                   <div className="p-8">
@@ -815,10 +817,10 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
               <div className="border border-border bg-card">
                 <div className="flex items-center justify-between px-8 py-5 border-b border-border">
                    <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                     <Clock size={14} className="text-[#4FC3F7]" /> İŞ AŞAMALARI
+                     <Clock size={14} className="text-[#4FC3F7]" /> {language === "tr" ? "İŞ AŞAMALARI" : "MILESTONES"}
                    </p>
                    <Badge className="font-mono text-[10px] bg-secondary text-foreground rounded-sm px-2 py-0.5 border-none">
-                     {contract.milestones?.length} AŞAMA
+                     {contract.milestones?.length} {language === "tr" ? "AŞAMA" : "MILESTONES"}
                    </Badge>
                 </div>
                 
@@ -855,23 +857,23 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                           </p>
                           <div className="flex items-center gap-2 mt-2">
                             <Badge className="font-mono text-[10px] rounded-sm px-2 py-0.5 border-none bg-background text-muted-foreground uppercase tracking-widest">
-                              {m.status === 'completed' ? 'ÖDENDİ' : 
-                               m.status === 'awaiting_approval' ? 'ONAY BEKLENİYOR' : 
-                               m.status === 'in_progress' ? 'AKTİF' : 'BEKLEMEDE'}
+                              {m.status === 'completed' ? t("det_ms_paid") : 
+                               m.status === 'awaiting_approval' ? (language === "tr" ? "ONAY BEKLENİYOR" : "AWAITING APPROVAL") : 
+                               m.status === 'in_progress' ? (language === "tr" ? "AKTİF" : "ACTIVE") : t("det_ms_pending")}
                             </Badge>
                           </div>
                           
                           {m.proof_link && (
                             <div className="mt-6 p-6 bg-background border border-border">
                                <div className="flex items-center justify-between mb-4">
-                                 <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest flex items-center gap-2"><UploadCloud size={14} className="text-[#4FC3F7]"/> TESLİM EDİLEN KANIT</p>
-                                 <Badge className="font-mono text-[10px] bg-[#4FC3F7]/10 text-[#4FC3F7] rounded-sm border-none uppercase">ZİNCİR VERİSİ</Badge>
+                                 <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest flex items-center gap-2"><UploadCloud size={14} className="text-[#4FC3F7]"/> {language === "tr" ? "TESLİM EDİLEN KANIT" : "SUBMITTED PROOF"}</p>
+                                 <Badge className="font-mono text-[10px] bg-[#4FC3F7]/10 text-[#4FC3F7] rounded-sm border-none uppercase">{language === "tr" ? "ZİNCİR VERİSİ" : "ON-CHAIN DATA"}</Badge>
                                </div>
                                <a 
                                  href={m.proof_link} 
-                                 target="_blank" 
-                                 rel="noopener noreferrer" 
-                                 className="text-xs text-[#4FC3F7] hover:underline flex items-center gap-2 font-mono break-all bg-[#4FC3F7]/5 p-3 border border-[#4FC3F7]/20"
+                                  target="_blank" 
+                                  rel="noopener noreferrer" 
+                                  className="text-xs text-[#4FC3F7] hover:underline flex items-center gap-2 font-mono break-all bg-[#4FC3F7]/5 p-3 border border-[#4FC3F7]/20"
                                >
                                  <ExternalLink size={14}/> {m.proof_link}
                                </a>
@@ -888,7 +890,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                       <div className="flex flex-col items-end gap-4 relative z-10 shrink-0 min-w-fit">
                         <div className="flex flex-col items-end">
                           <span className="font-mono font-black text-3xl tracking-tighter text-foreground">{mistToSui(m.amount)} SUI</span>
-                          <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">Aşama Bütçesi</span>
+                          <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">{language === "tr" ? "Aşama Bütçesi" : "Milestone Budget"}</span>
                         </div>
                         
                         {isClient && m.status === 'awaiting_approval' && (
@@ -899,7 +901,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                                 className="bg-transparent border border-destructive text-destructive hover:bg-destructive/10 h-10 px-4 text-xs font-bold rounded-none uppercase tracking-wider"
                              >
                                {isActionLoading === i ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} className="mr-2" />}
-                               Revize İste
+                               {t("det_btn_reject")}
                              </Button>
                              <Button 
                                 onClick={() => handleApprove(i)}
@@ -907,7 +909,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                                 className="bg-emerald-400 text-[#050810] hover:bg-emerald-500 h-10 px-6 text-xs font-bold rounded-none uppercase tracking-wider"
                              >
                                {isActionLoading === i ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} className="mr-2" />}
-                               Onayla
+                               {language === "tr" ? "Onayla" : "Approve"}
                              </Button>
                           </div>
                         )}
@@ -925,7 +927,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
               </div>
               <div className="px-8 py-5 border-b border-[#4FC3F7]/20 relative z-10">
                 <p className="font-mono text-xs text-[#4FC3F7] uppercase tracking-widest flex items-center gap-2 font-bold">
-                  <Shield size={14} /> ESCROW BAKİYESİ
+                  <Shield size={14} /> {t("det_escrow")}
                 </p>
               </div>
               <div className="p-8 relative z-10">
@@ -937,15 +939,15 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                 </div>
                 <div className="space-y-3 font-mono text-xs text-muted-foreground uppercase tracking-widest pt-6 border-t border-[#4FC3F7]/20">
                   <div className="flex justify-between">
-                    <span>Toplam Bütçe:</span>
+                    <span>{language === "tr" ? "Toplam Bütçe:" : "Total Budget:"}</span>
                     <span className="text-foreground">{mistToSui(totalBudget)} SUI</span>
                   </div>
                   <div className="flex justify-between text-emerald-400">
-                    <span>Serbest Bırakılan:</span>
+                    <span>{language === "tr" ? "Serbest Bırakılan:" : "Released:"}</span>
                     <span>{mistToSui(releasedAmount)} SUI</span>
                   </div>
                   <div className="flex justify-between text-[#4FC3F7]">
-                    <span>Kilitli Kalan:</span>
+                    <span>{language === "tr" ? "Kilitli Kalan:" : "Locked:"}</span>
                     <span>{mistToSui(lockedAmount)} SUI</span>
                   </div>
                 </div>
@@ -955,7 +957,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
             <div className="border border-border bg-card flex-1">
               <div className="px-8 py-5 border-b border-border">
                 <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-                  <History size={14} className="text-[#4FC3F7]" /> ZİNCİR AKTİVİTELERİ
+                  <History size={14} className="text-[#4FC3F7]" /> {language === "tr" ? "ZİNCİR AKTİVİTELERİ" : "ON-CHAIN ACTIVITIES"}
                 </p>
               </div>
               <div className="p-8 space-y-6 relative before:absolute before:inset-0 before:ml-[51px] before:h-full before:w-px before:bg-border">
@@ -965,8 +967,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                   // 1. Başlangıç
                   events.push({
                     id: 'created',
-                    title: 'Sözleşme Başlatıldı',
-                    desc: 'Sözleşme şartları on-chain kaydedildi.',
+                    title: language === "tr" ? 'Sözleşme Başlatıldı' : 'Contract Started',
+                    desc: language === "tr" ? 'Sözleşme şartları on-chain kaydedildi.' : 'Contract terms recorded on-chain.',
                     time: contract.created_at,
                     icon: <FileText size={14} className="text-[#4FC3F7]" />,
                     status: 'success'
@@ -976,8 +978,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                   if (contract.status >= 1) {
                     events.push({
                       id: 'funded',
-                      title: 'Escrow Fonlandı',
-                      desc: `${mistToSui(contract.total_budget)} SUI güvenli kasaya alındı.`,
+                      title: language === "tr" ? 'Escrow Fonlandı' : 'Escrow Funded',
+                      desc: language === "tr" ? `${mistToSui(contract.total_budget)} SUI güvenli kasaya alındı.` : `${mistToSui(contract.total_budget)} SUI secured in escrow vault.`,
                       time: contract.created_at + 1000,
                       icon: <Shield size={14} className="text-[#4FC3F7]" />,
                       status: 'success'
@@ -989,8 +991,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                     if (m.is_paid) {
                       events.push({
                         id: `paid-${idx}`,
-                        title: 'Ödeme Yapıldı',
-                        desc: `${m.title} aşaması için fonlar serbest bırakıldı.`,
+                        title: language === "tr" ? 'Ödeme Yapıldı' : 'Payment Released',
+                        desc: language === "tr" ? `${m.title} aşaması için fonlar serbest bırakıldı.` : `Funds released for milestone ${m.title}.`,
                         time: contract.created_at + 2000 + idx,
                         icon: <CheckCircle2 size={14} className="text-emerald-400" />,
                         status: 'success'
@@ -998,8 +1000,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                     } else if (m.is_completed) {
                       events.push({
                         id: `delivered-${idx}`,
-                        title: 'İş Teslim Edildi',
-                        desc: `${m.title} aşaması tamamlandı, onay bekleniyor.`,
+                        title: language === "tr" ? 'İş Teslim Edildi' : 'Work Delivered',
+                        desc: language === "tr" ? `${m.title} aşaması tamamlandı, onay bekleniyor.` : `Milestone ${m.title} delivered, pending approval.`,
                         time: contract.created_at + 1500 + idx,
                         icon: <UploadCloud size={14} className="text-[#4FC3F7]" />,
                         status: 'pending'
@@ -1011,8 +1013,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                   if (contract.arbitrator) {
                     events.push({
                       id: 'arbitrator-assigned',
-                      title: 'Bağımsız Hakem Atandı',
-                      desc: 'Uyuşmazlık çözümü için sistem tarafından tarafsız bir hakem görevlendirildi.',
+                      title: language === "tr" ? 'Bağımsız Hakem Atandı' : 'Independent Arbiter Assigned',
+                      desc: language === "tr" ? 'Uyuşmazlık çözümü için sistem tarafından tarafsız bir hakem görevlendirildi.' : 'Neutral arbiter assigned to resolve the dispute.',
                       time: contract.dispute_history[0]?.timestamp || contract.created_at + 5000,
                       icon: <Scale size={14} className="text-destructive" />,
                       status: 'danger'
@@ -1023,7 +1025,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                   contract.dispute_history.forEach((d, idx) => {
                     events.push({
                       id: `dispute-${idx}`,
-                      title: 'İhtilaf Başlatıldı',
+                      title: language === "tr" ? 'İhtilaf Başlatıldı' : 'Dispute Raised',
                       desc: d.reason,
                       time: d.timestamp,
                       icon: <AlertTriangle size={14} className="text-destructive" />,
@@ -1035,8 +1037,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                   if (contract.status === 1 && contract.dispute_history.length > 0) {
                     events.push({
                       id: 'resumed',
-                      title: 'Hakem Kararı: İşin Devamı',
-                      desc: 'Hakem tarafları dinledi ve işin kaldığı yerden devam etmesine karar verdi.',
+                      title: language === "tr" ? 'Hakem Kararı: İşin Devamı' : 'Arbiter Ruling: Resume Work',
+                      desc: language === "tr" ? 'Hakem tarafları dinledi ve işin kaldığı yerden devam etmesine karar verdi.' : 'Arbiter heard both sides and ordered to resume contract execution.',
                       time: Date.now(), // Mevcut durum için yaklaşık
                       icon: <RotateCcw size={14} className="text-[#4FC3F7]" />,
                       status: 'success'
@@ -1046,8 +1048,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                   if (contract.status === 2 && contract.dispute_history.length > 0) {
                     events.push({
                       id: 'dispute-resolved',
-                      title: 'Hakem Kararı: Uyuşmazlık Çözüldü',
-                      desc: 'Hakem nihai kararını verdi ve ödemeyi uygun tarafa aktardı.',
+                      title: language === "tr" ? 'Hakem Kararı: Uyuşmazlık Çözüldü' : 'Arbiter Ruling: Dispute Resolved',
+                      desc: language === "tr" ? 'Hakem nihai kararını verdi ve ödemeyi uygun tarafa aktardı.' : 'Arbiter made a final ruling and released funds to the ruling party.',
                       time: Date.now(), // Mevcut durum için yaklaşık
                       icon: <ShieldCheck size={14} className="text-emerald-400" />,
                       status: 'success'
@@ -1058,8 +1060,8 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                   if (contract.status === 2) {
                     events.push({
                       id: 'completed',
-                      title: 'Sözleşme Tamamlandı',
-                      desc: 'Tüm süreç başarıyla sonuçlandırıldı.',
+                      title: language === "tr" ? 'Sözleşme Tamamlandı' : 'Contract Completed',
+                      desc: language === "tr" ? 'Tüm süreç başarıyla sonuçlandırıldı.' : 'All contract processes successfully concluded.',
                       time: Date.now(), // Yaklaşık
                       icon: <CheckCircle2 size={14} className="text-emerald-400" />,
                       status: 'success'
@@ -1074,7 +1076,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
                       <div className={`flex-1 p-4 border border-border ${event.status === 'error' || event.status === 'danger' ? 'bg-destructive/5 border-destructive/20' : 'bg-background'} transition-colors`}>
                         <div className="flex items-center justify-between mb-2">
                           <span className={`font-mono text-[10px] tracking-widest uppercase font-bold ${event.status === 'error' || event.status === 'danger' ? 'text-destructive' : 'text-foreground'}`}>{event.title}</span>
-                          <span className="font-mono text-[9px] text-muted-foreground uppercase">{formatTimestamp(event.time)}</span>
+                          <span className="font-mono text-[9px] text-muted-foreground uppercase">{formatTimestamp(event.time, language)}</span>
                         </div>
                         <p className="text-xs text-muted-foreground leading-relaxed font-medium">
                           {event.desc}
@@ -1096,18 +1098,18 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
             <div className="w-16 h-16 rounded-none border border-destructive flex items-center justify-center mb-6 bg-background">
               <AlertTriangle className="text-destructive" size={32} />
             </div>
-            <DialogTitle className="text-2xl font-black text-destructive tracking-tight uppercase">İhtilaf Başlat</DialogTitle>
+            <DialogTitle className="text-2xl font-black text-destructive tracking-tight uppercase">{language === "tr" ? "İhtilaf Başlat" : "Raise Dispute"}</DialogTitle>
             <DialogDescription className="text-xs font-mono uppercase tracking-widest mt-4">
-              Bu işlemi başlattığınızda sözleşme dondurulur ve platform yöneticileri hakem olarak sürece dahil olur. 
+              {language === "tr" ? "Bu işlemi başlattığınızda sözleşme dondurulur ve platform yöneticileri hakem olarak sürece dahil olur." : "Once raised, the contract is locked and platform arbiters will intervene."}
             </DialogDescription>
           </div>
           
           <div className="p-8 space-y-6">
             <div className="space-y-3">
-              <Label htmlFor="reason" className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">Anlaşmazlık Nedeni</Label>
+              <Label htmlFor="reason" className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">{language === "tr" ? "Anlaşmazlık Nedeni" : "Dispute Reason"}</Label>
               <Textarea 
                 id="reason"
-                placeholder="Örn: İş zamanında teslim edilmedi veya kriterlere uygun değil..." 
+                placeholder={language === "tr" ? "Örn: İş zamanında teslim edilmedi veya kriterlere uygun değil..." : "e.g. Work not delivered on time or specs not met..."} 
                 className="min-h-[140px] bg-secondary/20 border-border focus-visible:ring-destructive rounded-none text-sm font-mono"
                 value={disputeReason}
                 onChange={(e) => setDisputeReason(e.target.value)}
@@ -1115,12 +1117,12 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
             </div>
             <div className="flex items-start gap-3 p-4 bg-[#4FC3F7]/5 text-[10px] font-mono text-[#4FC3F7] border border-[#4FC3F7]/20 uppercase tracking-widest leading-relaxed">
                <Info size={16} className="shrink-0 text-[#4FC3F7]" />
-               <p>İhtilaf başlatıldıktan sonra platform hakemleri her iki tarafın sunduğu kanıtları ve iş geçmişini inceleyerek fonların kime aktarılacağına karar verir.</p>
+               <p>{language === "tr" ? "İhtilaf başlatıldıktan sonra platform hakemleri her iki tarafın sunduğu kanıtları ve iş geçmişini inceleyerek fonların kime aktarılacağına karar verir." : "Arbiters will evaluate all proof and chat logs to make a final decision."}</p>
             </div>
           </div>
 
           <div className="p-8 pt-0 flex gap-4">
-            <Button variant="outline" onClick={() => setIsDisputeOpen(false)} className="flex-1 rounded-none border-border font-mono uppercase tracking-widest text-xs h-12">Vazgeç</Button>
+            <Button variant="outline" onClick={() => setIsDisputeOpen(false)} className="flex-1 rounded-none border-border font-mono uppercase tracking-widest text-xs h-12">{t("cancel")}</Button>
             <Button 
               variant="destructive" 
               className="flex-[2] rounded-none gap-2 font-bold uppercase tracking-widest text-xs h-12"
@@ -1128,7 +1130,7 @@ export default function ContractDetailPage({ params }: { params: Promise<{ id: s
               disabled={isSubmittingProof || !disputeReason.trim()}
             >
               {isSubmittingProof ? <Loader2 size={16} className="animate-spin" /> : <ShieldAlert size={16} />}
-              Resmi İhtilaf Başlat
+              {language === "tr" ? "Resmi İhtilaf Başlat" : "Raise Official Dispute"}
             </Button>
           </div>
         </DialogContent>

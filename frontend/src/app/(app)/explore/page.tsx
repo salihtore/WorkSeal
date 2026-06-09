@@ -3,19 +3,25 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowRight, Search, Loader2, Briefcase } from "lucide-react";
+import { ArrowRight, Search, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useContracts } from "@/hooks/useContracts";
 import { useCurrentAccount } from "@mysten/dapp-kit";
 import { mistToSui } from "@/types";
-
-const TABS = ["En Yeniler", "Yüksek Bütçeli", "Düşük Bütçeli"];
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function ExplorePage() {
+  const { t } = useTranslation();
   const account = useCurrentAccount();
   const { contracts, loading } = useContracts(account?.address);
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState("En Yeniler");
+  const [activeTab, setActiveTab] = useState("newest");
+
+  const tabs = [
+    { id: "newest", label: t("exp_tab_newest") },
+    { id: "highest", label: t("exp_tab_budget_desc") },
+    { id: "lowest", label: t("exp_tab_budget_asc") },
+  ];
 
   const openJobs = useMemo(() => {
     const filtered = contracts
@@ -28,14 +34,14 @@ export default function ExplorePage() {
         c.id.toLowerCase().includes(search.toLowerCase())
       );
 
-    if (activeTab === "En Yeniler") {
+    if (activeTab === "newest") {
       return filtered.sort((a, b) => b.created_at - a.created_at);
-    } else if (activeTab === "Yüksek Bütçeli") {
+    } else if (activeTab === "highest") {
       return filtered.sort((a, b) => {
         const diff = BigInt(b.total_budget) - BigInt(a.total_budget);
         return diff > 0n ? 1 : diff < 0n ? -1 : 0;
       });
-    } else if (activeTab === "Düşük Bütçeli") {
+    } else if (activeTab === "lowest") {
       return filtered.sort((a, b) => {
         const diff = BigInt(a.total_budget) - BigInt(b.total_budget);
         return diff > 0n ? 1 : diff < 0n ? -1 : 0;
@@ -52,20 +58,14 @@ export default function ExplorePage() {
           <div className="flex items-center gap-3 mb-6">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="font-mono text-xs text-emerald-400/70 tracking-widest uppercase">
-              {loading ? "Bağlanıyor..." : `${openJobs.length} açık iş · Canlı`}
+              {loading ? t("loading") : `${openJobs.length} ${t("open_jobs")} · ${t("exp_live")}`}
             </span>
           </div>
           <h1 className="text-5xl font-black tracking-tight leading-none">
-            Açık{" "}
-            <span
-              className="text-transparent bg-clip-text"
-              style={{ backgroundImage: "linear-gradient(135deg, #F0F6FF 0%, rgba(240,246,255,0.3) 100%)" }}
-            >
-              İşler
-            </span>
+            {t("exp_title")}
           </h1>
           <p className="text-muted-foreground mt-3 text-sm max-w-lg">
-            Sui ağında escrow güvencesiyle yayınlanan, freelancer bekleyen iş ilanları.
+            {t("exp_subtitle")}
           </p>
         </div>
 
@@ -74,17 +74,17 @@ export default function ExplorePage() {
           <div className="flex items-center justify-between mb-10">
             {/* Tabs */}
             <div className="flex items-center gap-0 border border-border">
-              {TABS.map(tab => (
+              {tabs.map(tab => (
                 <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
                   className={`px-6 py-2.5 text-sm font-medium transition-all border-r border-border last:border-r-0 ${
-                    activeTab === tab
+                    activeTab === tab.id
                       ? "bg-[#4FC3F7] text-[#050810] font-bold"
                       : "text-muted-foreground hover:text-foreground hover:bg-white/5"
                   }`}
                 >
-                  {tab}
+                  {tab.label}
                 </button>
               ))}
             </div>
@@ -93,7 +93,7 @@ export default function ExplorePage() {
             <div className="relative w-72">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Başlık veya ID ara..."
+                placeholder={t("exp_search_placeholder")}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="pl-9 h-10 bg-card border-border text-sm font-mono"
@@ -105,7 +105,7 @@ export default function ExplorePage() {
           {loading ? (
             <div className="flex flex-col items-center justify-center py-40 gap-4">
               <Loader2 className="animate-spin text-[#4FC3F7]" size={28} />
-              <p className="font-mono text-xs text-muted-foreground tracking-widest">BLOCKCHAIN SENKRONIZE EDİLİYOR</p>
+              <p className="font-mono text-xs text-muted-foreground tracking-widest">{t("exp_sync")}</p>
             </div>
           ) : openJobs.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-px bg-border">
@@ -129,7 +129,7 @@ export default function ExplorePage() {
                       {job.title}
                     </h3>
                     <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2 flex-1">
-                      {job.description || "Bu iş için henüz açıklama girilmemiş."}
+                      {job.description || t("exp_no_desc")}
                     </p>
 
                     {/* Client */}
@@ -146,10 +146,10 @@ export default function ExplorePage() {
             /* ── Empty State ── */
             <div className="flex flex-col items-center justify-center py-40 text-center">
               <span className="text-8xl font-black text-border mb-6">·</span>
-              <p className="text-muted-foreground text-sm font-mono">Henüz açık iş ilanı yok.</p>
+              <p className="text-muted-foreground text-sm font-mono">{t("exp_no_jobs")}</p>
               <Link href="/contracts/new" className="mt-8">
                 <Button className="h-10 px-8 bg-[#4FC3F7] text-[#050810] font-bold text-sm hover:bg-[#4FC3F7]/90">
-                  İlk İlanı Sen Ver
+                  {t("exp_create_first")}
                 </Button>
               </Link>
             </div>

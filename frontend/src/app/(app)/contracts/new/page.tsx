@@ -17,8 +17,7 @@ import { formatMistToSui, parseSuiToMist } from "@/lib/utils/format";
 // EKLENEN: Sui Dapp Kit ve Yazdığımız Hook Importları
 import { useCurrentAccount } from "@mysten/dapp-kit";
 import { useWorkSealTransactions } from "@/hooks/useWorkSealTransactions";
-
-const steps = ["Temel Bilgiler", "Maddeler", "Ödeme Özeti", "Önizleme"];
+import { useTranslation } from "@/hooks/useTranslation";
 
 // 1. Zod şeması tanımı (clientWallet tamamen kaldırıldı)
 const contractSchema = z.object({
@@ -40,7 +39,15 @@ const contractSchema = z.object({
 type ContractFormValues = z.infer<typeof contractSchema>;
 
 export default function NewContractPage() {
+  const { t, language } = useTranslation();
   const [step, setStep] = useState(0);
+
+  const steps = [
+    t("wiz_step_1"),
+    t("wiz_step_2"),
+    language === "tr" ? "Ödeme Özeti" : "Payment Summary",
+    language === "tr" ? "Önizleme" : "Preview"
+  ];
   
   // EKLENEN: Yüklenme Durumu (Loading State) ve Sui Hook'ları
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -98,7 +105,7 @@ export default function NewContractPage() {
   // EKLENEN/DEĞİŞTİRİLEN: Gerçek Blockchain İşleminin Yapıldığı Yer
   const onSubmit = async (data: ContractFormValues) => {
     if (!account) {
-      alert("İşlem yapabilmek için lütfen sağ üstten Web3 cüzdanınızı bağlayın.");
+      alert(language === "tr" ? "İşlem yapabilmek için lütfen sağ üstten Web3 cüzdanınızı bağlayın." : "Please connect your Web3 wallet from the top right to proceed.");
       return;
     }
 
@@ -123,11 +130,11 @@ export default function NewContractPage() {
       });
 
       console.log("İşlem başarılı, Tx Bilgileri:", txResult);
-      alert("Tebrikler! Sözleşme blockchain ağına başarıyla kaydedildi.");
+      alert(t("wiz_success_desc"));
       
     } catch (error: any) {
       console.error("Sözleşme oluşturulurken hata:", error);
-      alert(`Bir hata oluştu: ${error?.message || "İşlem reddedildi veya ağ hatası."}`);
+      alert((language === "tr" ? "Bir hata oluştu: " : "An error occurred: ") + (error?.message || (language === "tr" ? "İşlem reddedildi veya ağ hatası." : "Transaction rejected or network error.")));
     } finally {
       setIsSubmitting(false);
     }
@@ -136,8 +143,8 @@ export default function NewContractPage() {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Yeni Sözleşme</h1>
-        <p className="text-sm text-muted-foreground mt-1">İş güvenceni blockchain üzerinde adım adım inşa et.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("wiz_title")}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{language === "tr" ? "İş güvenceni blockchain üzerinde adım adım inşa et." : "Build your work escrow step-by-step on the blockchain."}</p>
       </div>
 
       {/* Adım göstergesi */}
@@ -169,20 +176,20 @@ export default function NewContractPage() {
           {step === 0 && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div>
-                <Label className="text-sm font-medium mb-2 block">Sözleşme Başlığı</Label>
+                <Label className="text-sm font-medium mb-2 block">{t("wiz_label_title")}</Label>
                 <Input 
                   {...register("title")}
-                  placeholder="örn. E-ticaret Web Sitesi Geliştirme" 
+                  placeholder={t("wiz_placeholder_title")} 
                   className={`bg-background/50 ${errors.title ? "border-destructive focus-visible:ring-destructive" : "focus-visible:ring-primary/50"}`} 
                 />
                 {errors.title && <p className="text-[10px] text-destructive mt-1">{errors.title.message}</p>}
               </div>
               
               <div>
-                <Label className="text-sm font-medium mb-2 block">İş Tanımı</Label>
+                <Label className="text-sm font-medium mb-2 block">{t("wiz_label_desc")}</Label>
                 <Textarea 
                   {...register("description")}
-                  placeholder="İşin kapsamını, teslim edilecekleri ve beklentileri açıkla..." 
+                  placeholder={t("wiz_placeholder_desc")} 
                   className={`bg-background/50 min-h-32 resize-none ${errors.description ? "border-destructive" : "focus-visible:ring-primary/50"}`} 
                 />
                 {errors.description && <p className="text-[10px] text-destructive mt-1">{errors.description.message}</p>}
@@ -191,7 +198,7 @@ export default function NewContractPage() {
               {/* clientWallet inputu kaldırıldı, layout düzeni bozulmaması için deadline ve identityPreference yan yana alındı */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label className="text-sm font-medium mb-2 block">Son Teslim Tarihi</Label>
+                  <Label className="text-sm font-medium mb-2 block">{t("wiz_label_deadline")}</Label>
                   <Input 
                     type="date" 
                     {...register("deadline")}
@@ -201,12 +208,12 @@ export default function NewContractPage() {
                 </div>
 
                 <div>
-                  <Label className="text-sm font-medium mb-2 block">Müşteri Kimlik Tercihi</Label>
+                  <Label className="text-sm font-medium mb-2 block">{language === "tr" ? "Müşteri Kimlik Tercihi" : "Client Identity Preference"}</Label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {[
-                      { val: "any", label: "Farketmez" },
-                      { val: "verified", label: "Doğrulanmış" },
-                      { val: "anonymous", label: "Anonim" },
+                      { val: "any", label: language === "tr" ? "Farketmez" : "Any" },
+                      { val: "verified", label: language === "tr" ? "Doğrulanmış" : "Verified" },
+                      { val: "anonymous", label: language === "tr" ? "Anonim" : "Anonymous" },
                     ].map(({ val, label }) => (
                       <button
                         type="button"
@@ -232,11 +239,11 @@ export default function NewContractPage() {
             <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <Label className="text-base font-semibold">Milestone'lar (Aşamalar)</Label>
-                  <p className="text-xs text-muted-foreground">İşi parçalara bölerek güvenli ödeme akışı oluştur.</p>
+                  <Label className="text-base font-semibold">{t("wiz_sec_milestones")}</Label>
+                  <p className="text-xs text-muted-foreground">{t("wiz_sec_milestones_desc")}</p>
                 </div>
                 <Button type="button" onClick={() => append({ title: "", amount: "", deadline: "" })} variant="outline" size="sm" className="gap-1.5 border-primary/30 hover:bg-primary/10 hover:text-primary transition-colors">
-                  <Plus size={14} /> Aşama Ekle
+                  <Plus size={14} /> {t("wiz_btn_add")}
                 </Button>
               </div>
               
@@ -244,7 +251,7 @@ export default function NewContractPage() {
                 <div key={m.id} className="p-5 rounded-xl border border-border/60 bg-background/30 space-y-4 relative group transition-all hover:border-primary/30 hover:shadow-md">
                   <div className="flex items-center justify-between">
                     <Badge variant="outline" className="bg-secondary/50 text-xs font-semibold border-none">
-                      Aşama {i + 1}
+                      {language === "tr" ? "Aşama " : "Milestone "}{i + 1}
                     </Badge>
                     {milestones.length > 1 && (
                       <button type="button" onClick={() => remove(i)} className="text-muted-foreground hover:text-destructive transition-colors p-1 opacity-50 group-hover:opacity-100">
@@ -253,17 +260,17 @@ export default function NewContractPage() {
                     )}
                   </div>
                   <div>
-                    <Label className="text-xs text-muted-foreground mb-1 block">Teslimat Başlığı</Label>
+                    <Label className="text-xs text-muted-foreground mb-1 block">{t("wiz_ms_title")}</Label>
                     <Input 
                       {...register(`milestones.${i}.title`)}
-                      placeholder="örn. Arayüz Tasarımlarının Onayı" 
+                      placeholder={t("wiz_ms_placeholder")} 
                       className={`bg-background text-sm ${errors.milestones?.[i]?.title ? "border-destructive focus-visible:ring-destructive" : "focus-visible:ring-primary/50"}`} 
                     />
                     {errors.milestones?.[i]?.title && <p className="text-[10px] text-destructive mt-1">{errors.milestones[i].title?.message}</p>}
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-xs text-muted-foreground mb-1 block">Tutar (SUI)</Label>
+                      <Label className="text-xs text-muted-foreground mb-1 block">{t("wiz_ms_amount")}</Label>
                       <Input 
                         type="number" 
                         step="0.01"
@@ -274,7 +281,7 @@ export default function NewContractPage() {
                       {errors.milestones?.[i]?.amount && <p className="text-[10px] text-destructive mt-1">{errors.milestones[i].amount?.message}</p>}
                     </div>
                     <div>
-                      <Label className="text-xs text-muted-foreground mb-1 block">Tarih</Label>
+                      <Label className="text-xs text-muted-foreground mb-1 block">{t("wiz_ms_deadline")}</Label>
                       <Input 
                         type="date" 
                         {...register(`milestones.${i}.deadline`)}
@@ -292,7 +299,7 @@ export default function NewContractPage() {
           {step === 2 && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="text-center p-6 rounded-2xl bg-gradient-to-b from-primary/10 to-background border border-primary/20">
-                <p className="text-sm text-muted-foreground mb-2">Akıllı Sözleşmeye Kilitlenecek Toplam Tutar</p>
+                <p className="text-sm text-muted-foreground mb-2">{t("wiz_summary")}</p>
                 <h2 className="text-5xl font-bold text-foreground font-mono">{parseFloat(totalAmountStr) > 0 ? totalAmountStr : "0.00"} <span className="text-2xl text-primary">SUI</span></h2>
               </div>
 
@@ -302,8 +309,8 @@ export default function NewContractPage() {
                     <Shield size={20} className="text-green-500" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold">Sui Escrow Koruması Aktif</h3>
-                    <p className="text-xs text-muted-foreground">İş kanıtı sunulmadan bu bütçeye dokunulamaz.</p>
+                    <h3 className="text-sm font-semibold">{language === "tr" ? "Sui Escrow Koruması Aktif" : "Sui Escrow Protection Active"}</h3>
+                    <p className="text-xs text-muted-foreground">{t("wiz_escrow_desc")}</p>
                   </div>
                 </div>
                 
@@ -329,25 +336,25 @@ export default function NewContractPage() {
                 <div>
                   <h3 className="text-xl font-bold">{watchAll.title}</h3>
                   <p className="text-sm text-primary flex items-center gap-1 mt-1">
-                    <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span> Taslak Oluşturuldu
+                    <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span> {language === "tr" ? "Taslak Oluşturuldu" : "Draft Created"}
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                  <div className="p-4 rounded-xl bg-secondary/30 border border-border/50 overflow-hidden">
-                   <p className="text-xs text-muted-foreground mb-1">Müşteri Cüzdanı</p>
+                   <p className="text-xs text-muted-foreground mb-1">{language === "tr" ? "Müşteri Cüzdanı" : "Client Wallet"}</p>
                    {/* DEĞİŞTİRİLEN: Form verisi yerine doğrudan bağlı olan cüzdan adresini gösteriyoruz */}
-                   <p className="text-sm font-mono truncate">{account?.address || "Bağlı Cüzdan Yok"}</p>
+                   <p className="text-sm font-mono truncate">{account?.address || (language === "tr" ? "Bağlı Cüzdan Yok" : "No Wallet Connected")}</p>
                  </div>
                  <div className="p-4 rounded-xl bg-secondary/30 border border-border/50">
-                   <p className="text-xs text-muted-foreground mb-1">Bitiş Tarihi</p>
+                   <p className="text-xs text-muted-foreground mb-1">{language === "tr" ? "Bitiş Tarihi" : "Deadline"}</p>
                    <p className="text-sm font-medium">{watchAll.deadline}</p>
                  </div>
               </div>
 
               <div className="mt-6">
-                <h4 className="text-sm font-semibold mb-3">Aşama Özeti</h4>
+                <h4 className="text-sm font-semibold mb-3">{language === "tr" ? "Aşama Özeti" : "Milestones Summary"}</h4>
                 <div className="space-y-2">
                   {watchAll.milestones?.map((m, i) => (
                     <div key={i} className="flex justify-between items-center py-2 border-b border-border/40 last:border-0">
@@ -361,7 +368,7 @@ export default function NewContractPage() {
               <div className="mt-6 p-4 rounded-xl bg-primary/5 border border-primary/20 flex gap-3 items-start">
                 <AlertCircle size={18} className="text-primary shrink-0 mt-0.5" />
                 <p className="text-xs text-primary/80 leading-relaxed">
-                  Sözleşmeyi gönderdiğinde Web3 cüzdanın ile imza atman gerekecektir. Sözleşme blockchain'e kaydedildikten sonra müşteri tarafından onaylanıp fonlanması beklenecektir.
+                  {language === "tr" ? "Sözleşmeyi gönderdiğinde Web3 cüzdanın ile imza atman gerekecektir. Sözleşme blockchain'e kaydedildikten sonra müşteri tarafından onaylanıp fonlanması beklenecektir." : "When you submit the contract, you will need to sign with your Web3 wallet. Once registered on-chain, it will wait to be funded by the client."}
                 </p>
               </div>
             </div>
@@ -376,7 +383,7 @@ export default function NewContractPage() {
               variant="outline" 
               className="gap-2 px-6"
             >
-              <ChevronLeft size={16} /> Geri
+              <ChevronLeft size={16} /> {language === "tr" ? "Geri" : "Back"}
             </Button>
 
             {step < steps.length - 1 ? (
@@ -385,7 +392,7 @@ export default function NewContractPage() {
                 onClick={handleNextStep} 
                 className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2 px-8 transition-all"
               >
-                İleri <ChevronRight size={16} />
+                {language === "tr" ? "İleri" : "Next"} <ChevronRight size={16} />
               </Button>
             ) : (
               <Button 
@@ -394,9 +401,9 @@ export default function NewContractPage() {
                 className="bg-primary hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(var(--primary),0.5)] text-primary-foreground gap-2 px-8 transition-all"
               >
                 {isSubmitting ? (
-                  <> İşleniyor... <Loader2 className="animate-spin" size={18} /> </>
+                  <> {t("loading")} <Loader2 className="animate-spin" size={18} /> </>
                 ) : (
-                  <> Sözleşmeyi İmzala & Gönder <CheckCircle2 size={18} /> </>
+                  <> {t("wiz_btn_submit")} <CheckCircle2 size={18} /> </>
                 )}
               </Button>
             )}

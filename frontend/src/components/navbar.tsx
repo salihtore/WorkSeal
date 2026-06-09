@@ -13,23 +13,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useContracts } from "@/hooks/useContracts";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const userNavItems = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/explore", label: "Keşfet" },
-  { href: "/contracts", label: "Sözleşmeler" },
-  { href: "/escrow", label: "Ödemeler" },
-  { href: "/disputes", label: "Anlaşmazlıklar" },
-  { href: "/invoices", label: "Faturalar" },
-  { href: "/profile", label: "Profil" },
+  { href: "/dashboard", labelKey: "nav_dashboard" as const },
+  { href: "/explore", labelKey: "nav_explore" as const },
+  { href: "/contracts", labelKey: "nav_contracts" as const },
+  { href: "/escrow", labelKey: "nav_escrow" as const },
+  { href: "/disputes", labelKey: "nav_disputes" as const },
+  { href: "/invoices", labelKey: "nav_invoices" as const },
+  { href: "/profile", labelKey: "nav_profile" as const },
 ];
 
 const arbitratorNavItems = [
-  { href: "/arbitrator", label: "Hakem Portalı" },
-  { href: "/profile", label: "Profil" },
+  { href: "/arbitrator", labelKey: "nav_arbitrator" as const },
+  { href: "/profile", labelKey: "nav_profile" as const },
 ];
 
 export default function Navbar() {
+  const { t, language, setLanguage } = useTranslation();
   const pathname = usePathname();
   const account = useCurrentAccount();
   const accounts = useAccounts();
@@ -51,9 +53,9 @@ export default function Navbar() {
 
   const formatTimeLabel = (date: Date) => {
     const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
-    if (diffMins < 1) return "Az önce";
-    if (diffMins < 60) return `${diffMins} dk önce`;
-    return `${Math.floor(diffMins / 60)} saat önce`;
+    if (diffMins < 1) return language === "tr" ? "Az önce" : "Just now";
+    if (diffMins < 60) return language === "tr" ? `${diffMins} dk önce` : `${diffMins}m ago`;
+    return language === "tr" ? `${Math.floor(diffMins / 60)} saat önce` : `${Math.floor(diffMins / 60)}h ago`;
   };
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function Navbar() {
 
         {/* Nav Links */}
         <nav className="flex items-center gap-1">
-          {navItems.map(({ href, label }) => {
+          {navItems.map(({ href, labelKey }) => {
             const active = pathname === href || pathname.startsWith(href + "/");
             return (
               <Link
@@ -96,7 +98,7 @@ export default function Navbar() {
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {label}
+                {t(labelKey)}
               </Link>
             );
           })}
@@ -110,6 +112,29 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
           Sui Testnet
+        </div>
+
+        {/* Language Switcher */}
+        <div className="flex items-center gap-1 border border-border px-2 py-1 select-none">
+          <button
+            onClick={() => setLanguage("tr")}
+            className={cn(
+              "px-1 text-[10px] font-bold font-mono transition-colors cursor-pointer",
+              language === "tr" ? "text-[#4FC3F7]" : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            TR
+          </button>
+          <span className="text-[10px] text-muted-foreground font-mono">|</span>
+          <button
+            onClick={() => setLanguage("en")}
+            className={cn(
+              "px-1 text-[10px] font-bold font-mono transition-colors cursor-pointer",
+              language === "en" ? "text-[#4FC3F7]" : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            EN
+          </button>
         </div>
 
         {/* Notifications */}
@@ -132,9 +157,9 @@ export default function Navbar() {
               <div className="absolute -top-1.5 right-3 w-3 h-3 bg-card border-t border-l border-border transform rotate-45" />
               <div className="relative bg-card border border-border shadow-2xl p-4">
                 <div className="flex justify-between items-center mb-3">
-                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Bildirimler</p>
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t("nav_notifications")}</p>
                   {unreadCount > 0 && (
-                    <span className="font-mono text-[10px] text-[#4FC3F7]">{unreadCount} yeni</span>
+                    <span className="font-mono text-[10px] text-[#4FC3F7]">{unreadCount} {t("nav_new_badge")}</span>
                   )}
                 </div>
                 <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
@@ -153,7 +178,7 @@ export default function Navbar() {
                       </div>
                     </div>
                   )) : (
-                    <p className="text-xs text-muted-foreground text-center py-6 font-mono">Bildirim yok.</p>
+                    <p className="text-xs text-muted-foreground text-center py-6 font-mono">{t("nav_no_notifications")}</p>
                   )}
                 </div>
               </div>
@@ -185,27 +210,29 @@ export default function Navbar() {
                     className="w-full flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors text-left"
                     onClick={() => { navigator.clipboard.writeText(account.address); setShowWalletMenu(false); }}
                   >
-                    <Copy size={13} /> Adresi Kopyala
+                    <Copy size={13} /> {t("copy_address")}
                   </button>
                   <button
                     className="w-full flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors text-left"
                     onClick={() => { window.open(`https://suivision.xyz/account/${account.address}`, "_blank"); setShowWalletMenu(false); }}
                   >
-                    <ExternalLink size={13} /> Explorer'da Gör
+                    <ExternalLink size={13} /> {t("view_explorer")}
                   </button>
                   <div className="border-t border-border" />
                   <button
                     className="w-full flex items-center gap-2 px-4 py-3 text-xs text-destructive hover:bg-destructive/10 transition-colors text-left"
                     onClick={() => { disconnect(); setShowWalletMenu(false); }}
                   >
-                    <LogOut size={13} /> Bağlantıyı Kes
+                    <LogOut size={13} /> {t("disconnect_wallet")}
                   </button>
 
                   {accounts.length > 1 && (
                     <>
                       <div className="border-t border-border" />
                       <div className="px-4 py-3">
-                        <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-3">Hesap Değiştir</p>
+                        <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-3">
+                          {language === "tr" ? "Hesap Değiştir" : "Switch Account"}
+                        </p>
                         <div className="max-h-40 overflow-y-auto pr-1">
                           {accounts.map(acc => (
                             <button
@@ -227,7 +254,7 @@ export default function Navbar() {
           </div>
         ) : (
           <ConnectButton
-            connectText="Cüzdan Bağla"
+            connectText={t("connect_wallet")}
             className="h-9 px-5 bg-[#4FC3F7] text-[#050810] font-bold text-sm hover:bg-[#4FC3F7]/90 border-none"
           />
         )}

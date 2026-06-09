@@ -13,9 +13,11 @@ import {
 import { useContracts } from "@/hooks/useContracts";
 import { useWorkSealTransactions } from "@/hooks/useWorkSealTransactions";
 import { mistToSui } from "@/types";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function ProfilePage() {
   const account = useCurrentAccount();
+  const { t, language } = useTranslation();
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [editing, setEditing] = useState(false);
   const [newSkill, setNewSkill] = useState("");
@@ -38,10 +40,10 @@ export default function ProfilePage() {
     try {
       setIsRegistering(true);
       await registerArbitrator({ arbitrator_address: arbitratorAddress, max_jobs: 10 });
-      alert("Hakem başarıyla kaydedildi!");
+      alert(language === "tr" ? "Hakem başarıyla kaydedildi!" : "Arbiter successfully registered!");
       setArbitratorAddress("");
     } catch (e: any) {
-      alert("Hata: " + e.message);
+      alert((language === "tr" ? "Hata: " : "Error: ") + e.message);
     } finally {
       setIsRegistering(false);
     }
@@ -66,17 +68,17 @@ export default function ProfilePage() {
       <div className="border-b border-border px-10 pt-10 pb-10 flex items-end justify-between">
         <div>
           <p className="font-mono text-[10px] text-muted-foreground tracking-widest uppercase mb-3">
-            KİMLİK & PORTFÖY
+            {t("prof_header_label")}
           </p>
           <h1 className="text-5xl font-black tracking-tight leading-none text-foreground">
-            Profil
+            {t("prof_title")}
           </h1>
         </div>
         <Button
           onClick={() => setEditing(!editing)}
           className={`h-10 px-8 font-bold text-sm transition-all rounded-none ${editing ? "bg-[#4FC3F7] text-[#050810] hover:bg-[#4FC3F7]/90" : "bg-card text-foreground border border-border hover:bg-white/[0.05]"} gap-2`}
         >
-          {editing ? <><Save size={16} /> Kaydet</> : <><Edit3 size={16} /> Düzenle</>}
+          {editing ? <><Save size={16} /> {t("prof_save")}</> : <><Edit3 size={16} /> {language === "tr" ? "Düzenle" : "Edit"}</>}
         </Button>
       </div>
 
@@ -101,20 +103,20 @@ export default function ProfilePage() {
                 <Input
                   value={form.name}
                   onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="Adın Soyadın"
+                  placeholder={t("prof_placeholder_name")}
                   className="bg-background border-border text-center font-mono text-sm h-10 focus-visible:ring-0 focus-visible:border-[#4FC3F7]/50"
                 />
                 <Input
                   value={form.title}
                   onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                  placeholder="Unvan (örn. Developer)"
+                  placeholder={t("prof_placeholder_title")}
                   className="bg-background border-border text-center font-mono text-xs h-10 focus-visible:ring-0 focus-visible:border-[#4FC3F7]/50"
                 />
               </div>
             ) : (
               <div className="mb-4 w-full">
                 <h2 className="font-bold text-2xl text-foreground mb-2">
-                  {isAnonymous ? "Anonim Kullanıcı" : form.name || "İsim Eklenmedi"}
+                  {isAnonymous ? t("prof_anonymous") : form.name || t("prof_no_name")}
                 </h2>
                 {!isAnonymous && form.title && (
                   <span className="font-mono text-[10px] px-2 py-1 bg-white/[0.05] text-muted-foreground border border-border uppercase tracking-wider">
@@ -123,7 +125,7 @@ export default function ProfilePage() {
                 )}
                 {isAnonymous && (
                   <span className="font-mono text-[10px] px-2 py-1 bg-background text-muted-foreground border border-border uppercase tracking-wider">
-                    Gizli Kimlik
+                    {language === "tr" ? "Gizli Kimlik" : "Hidden Identity"}
                   </span>
                 )}
               </div>
@@ -134,10 +136,10 @@ export default function ProfilePage() {
                 <div className="flex items-center justify-between p-4 bg-background border border-border">
                   <div className="flex flex-col items-start gap-1">
                     <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-mono flex items-center gap-2">
-                      <Wallet size={12} /> Cüzdan
+                      <Wallet size={12} /> {language === "tr" ? "Cüzdan" : "Wallet"}
                     </p>
                     <p className="text-xs font-mono font-bold text-foreground">
-                      {account ? `${account.address.slice(0, 8)}...${account.address.slice(-6)}` : "Bağlı Değil"}
+                      {account ? `${account.address.slice(0, 8)}...${account.address.slice(-6)}` : t("not_connected")}
                     </p>
                   </div>
                   <a href={account ? `https://suivision.xyz/account/${account.address}` : "#"} target="_blank" rel="noopener noreferrer">
@@ -149,13 +151,17 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-4 bg-background border border-border text-center">
-                    <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-widest mb-2">Başarılı İş</p>
+                    <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-widest mb-2">
+                      {t("prof_successful_jobs")}
+                    </p>
                     <p className="font-mono font-bold text-foreground text-xl">
                       {loading ? <Loader2 size={16} className="animate-spin inline-block text-muted-foreground" /> : successfulJobs}
                     </p>
                   </div>
                   <div className="p-4 bg-background border border-border text-center">
-                    <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-widest mb-2">Kazanılan</p>
+                    <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-widest mb-2">
+                      {language === "tr" ? "Kazanılan" : "Earnings"}
+                    </p>
                     <p className="font-mono font-bold text-[#4FC3F7] text-xl flex items-baseline justify-center gap-1">
                       {loading ? <Loader2 size={16} className="animate-spin inline-block text-[#4FC3F7]" /> : mistToSui(totalEarned)}
                     </p>
@@ -171,7 +177,9 @@ export default function ProfilePage() {
                 <div className={`w-8 h-8 flex items-center justify-center border ${isAnonymous ? 'bg-background border-border text-muted-foreground' : 'bg-[#4FC3F7]/10 border-[#4FC3F7]/20 text-[#4FC3F7]'}`}>
                   {isAnonymous ? <EyeOff size={14} /> : <Eye size={14} />}
                 </div>
-                <p className="text-xs font-bold font-mono uppercase tracking-widest">{isAnonymous ? "Anonim Mod" : "Görünür Profil"}</p>
+                <p className="text-xs font-bold font-mono uppercase tracking-widest">
+                  {isAnonymous ? (language === "tr" ? "Anonim Mod" : "Anonymous Mode") : t("prof_public")}
+                </p>
               </div>
               <button
                 onClick={() => setIsAnonymous(!isAnonymous)}
@@ -181,7 +189,9 @@ export default function ProfilePage() {
               </button>
             </div>
             <p className="text-[10px] font-mono text-muted-foreground leading-relaxed">
-              {isAnonymous ? "> Cüzdan adresi harici tüm bilgiler gizlenir." : "> Profil detayların platformda herkese açık olarak yayınlanır."}
+              {isAnonymous
+                ? (language === "tr" ? "> Cüzdan adresi harici tüm bilgiler gizlenir." : "> All information except wallet address is hidden.")
+                : (language === "tr" ? "> Profil detayların platformda herkese açık olarak yayınlanır." : "> Your profile details are published publicly on the platform.")}
             </p>
           </div>
         </div>
@@ -191,25 +201,27 @@ export default function ProfilePage() {
           
           <div className="bg-card p-8 border border-border">
             <h2 className="text-xs font-mono font-bold mb-6 text-foreground flex items-center gap-2 uppercase tracking-widest">
-              <User size={14} className="text-[#4FC3F7]" /> Hakkımda
+              <User size={14} className="text-[#4FC3F7]" /> {t("prof_bio_title")}
             </h2>
             {editing && !isAnonymous ? (
               <Textarea
                 value={form.bio}
                 onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
-                placeholder="Kendinden kısaca bahset..."
+                placeholder={t("prof_placeholder_bio")}
                 className="bg-background border-border min-h-32 text-sm leading-relaxed font-mono focus-visible:ring-0 focus-visible:border-[#4FC3F7]/50"
               />
             ) : (
               <p className="text-sm text-muted-foreground leading-relaxed font-mono">
-                {isAnonymous ? "Kullanıcı anonim kalmayı tercih etmiştir. Bio gizlidir." : form.bio || "Biyografi eklenmedi."}
+                {isAnonymous
+                  ? (language === "tr" ? "Kullanıcı anonim kalmayı tercih etmiştir. Biyografi gizlidir." : "User preferred to stay anonymous. Bio is hidden.")
+                  : form.bio || (language === "tr" ? "Biyografi eklenmedi." : "Bio not added.")}
               </p>
             )}
           </div>
 
           <div className="bg-card p-8 border border-border">
             <h2 className="text-xs font-mono font-bold mb-6 text-foreground flex items-center gap-2 uppercase tracking-widest">
-              <Hexagon size={14} className="text-[#4FC3F7]" /> Yetenekler
+              <Hexagon size={14} className="text-[#4FC3F7]" /> {language === "tr" ? "Yetenekler" : "Skills"}
             </h2>
 
             <div className="flex flex-wrap gap-2">
@@ -223,21 +235,23 @@ export default function ProfilePage() {
                   )}
                 </div>
               )) : (
-                <p className="text-xs font-mono text-muted-foreground">Henüz yetenek eklenmedi.</p>
+                <p className="text-xs font-mono text-muted-foreground">
+                  {language === "tr" ? "Henüz yetenek eklenmedi." : "No skills added yet."}
+                </p>
               )}
             </div>
 
             {editing && (
               <div className="flex gap-2 mt-6 pt-6 border-t border-border">
                 <Input
-                  placeholder="Yeni yetenek (Örn: Move)"
+                  placeholder={language === "tr" ? "Yeni yetenek (Örn: Move)" : "New skill (e.g. Move)"}
                   value={newSkill}
                   onChange={(e) => setNewSkill(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addSkill()}
                   className="bg-background border-border text-sm w-64 h-10 font-mono focus-visible:ring-0 focus-visible:border-[#4FC3F7]/50"
                 />
                 <Button onClick={addSkill} className="gap-2 bg-white/[0.05] border border-border text-foreground hover:bg-white/[0.1] rounded-none">
-                  <Plus size={14} /> Ekle
+                  <Plus size={14} /> {language === "tr" ? "Ekle" : "Add"}
                 </Button>
               </div>
             )}
@@ -246,7 +260,7 @@ export default function ProfilePage() {
           {/* On-Chain Başarımlar */}
           <div className="bg-card p-8 border border-border">
             <h2 className="text-xs font-mono font-bold mb-6 text-foreground flex items-center gap-2 uppercase tracking-widest">
-              <Trophy size={14} className="text-[#4FC3F7]" /> On-Chain Başarımlar
+              <Trophy size={14} className="text-[#4FC3F7]" /> {t("prof_achieve_title")}
             </h2>
             <div className="flex flex-col items-center justify-center py-10 text-center bg-background border border-border">
               {successfulJobs > 0 ? (
@@ -254,9 +268,11 @@ export default function ProfilePage() {
                   <div className="w-16 h-16 bg-[#4FC3F7]/10 flex items-center justify-center mb-4 border border-[#4FC3F7]/20">
                     <Trophy size={24} className="text-[#4FC3F7]" />
                   </div>
-                  <h3 className="text-sm font-bold text-foreground font-mono uppercase tracking-widest mb-2">Güvenilir Freelancer</h3>
+                  <h3 className="text-sm font-bold text-foreground font-mono uppercase tracking-widest mb-2">
+                    {t("prof_achieve_tier")}
+                  </h3>
                   <p className="text-xs font-mono text-muted-foreground max-w-sm">
-                    {successfulJobs} sözleşmeyi başarıyla tamamladın.
+                    {successfulJobs} {language === "tr" ? "adet sözleşmeyi başarıyla tamamladın." : "smart contracts successfully completed."}
                   </p>
                 </>
               ) : (
@@ -265,7 +281,7 @@ export default function ProfilePage() {
                     <Trophy size={24} className="text-muted-foreground" />
                   </div>
                   <p className="text-xs font-mono text-muted-foreground max-w-sm">
-                    Henüz on-chain başarım bulunmuyor.
+                    {t("prof_achieve_empty")}
                   </p>
                 </>
               )}
@@ -276,10 +292,10 @@ export default function ProfilePage() {
           {isArbitrator && (
             <div className="bg-card p-8 border border-border border-l-2 border-l-[#4FC3F7]">
               <h2 className="text-xs font-mono font-bold mb-4 text-[#4FC3F7] flex items-center gap-2 uppercase tracking-widest">
-                <Shield size={14} /> Admin: Hakem Kaydı
+                <Shield size={14} /> {language === "tr" ? "Admin: Hakem Kaydı" : "Admin: Arbiter Registration"}
               </h2>
               <p className="text-xs font-mono text-muted-foreground mb-6">
-                Sözleşmeyi yayınlayan cüzdan ile yeni hakemler tanımlayabilirsiniz.
+                {t("prof_admin_desc")}
               </p>
               <div className="flex gap-2">
                 <Input
@@ -294,7 +310,7 @@ export default function ProfilePage() {
                   className="gap-2 bg-[#4FC3F7] text-[#050810] rounded-none hover:bg-[#4FC3F7]/90 h-10 px-8"
                 >
                   {isRegistering ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-                  Tanımla
+                  {language === "tr" ? "Tanımla" : "Register"}
                 </Button>
               </div>
             </div>

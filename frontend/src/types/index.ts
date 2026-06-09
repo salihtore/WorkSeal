@@ -241,6 +241,17 @@ export function getStatusLabel(status: ContractStatus): string {
   }
 }
 
+export function getStatusTranslationKey(status: ContractStatus) {
+  switch (status) {
+    case ContractStatus.Created: return "db_status_created" as const;
+    case ContractStatus.Active: return "db_status_active" as const;
+    case ContractStatus.Completed: return "db_status_completed" as const;
+    case ContractStatus.Disputed: return "db_status_disputed" as const;
+    case ContractStatus.Cancelled: return "db_status_cancelled" as const;
+    default: return "db_status_unknown" as const;
+  }
+}
+
 export function getStatusColor(status: ContractStatus): string {
   switch (status) {
     case ContractStatus.Created: return "bg-secondary text-muted-foreground border-border";

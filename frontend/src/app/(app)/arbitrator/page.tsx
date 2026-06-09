@@ -23,9 +23,11 @@ import { useContracts } from "@/hooks/useContracts";
 import { formatTimestamp } from "@/types";
 import { useCurrentAccount } from "@mysten/dapp-kit";
 import { Loader2 } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function ArbitratorPortalPage() {
   const account = useCurrentAccount();
+  const { t, language } = useTranslation();
   const { contracts, loading, isArbitrator, fetchAllContracts } = useContracts(account?.address);
   const [activeTab, setActiveTab] = useState<"active" | "history">("active");
 
@@ -39,7 +41,7 @@ export default function ArbitratorPortalPage() {
   
   const currentList = activeTab === "active" ? activeDisputes : historyDisputes;
   const hasItems = currentList.length > 0;
-
+ 
   const stats = {
     totalActive: activeDisputes.length,
     totalResolved: contracts.filter(c => c.arbitrator?.toLowerCase() === account?.address?.toLowerCase() && (c.status === 2)).length,
@@ -50,11 +52,15 @@ export default function ArbitratorPortalPage() {
     return (
       <div className="flex flex-col items-center justify-center py-40 text-center">
         <span className="text-8xl font-black text-border mb-6">!</span>
-        <h1 className="text-2xl font-black tracking-tight mb-2">Yetkisiz Erişim</h1>
-        <p className="text-muted-foreground text-sm font-mono mb-8">Bu sayfaya sadece kayıtlı sistem hakemleri erişebilir.</p>
+        <h1 className="text-2xl font-black tracking-tight mb-2">
+          {language === "tr" ? "Yetkisiz Erişim" : "Unauthorized Access"}
+        </h1>
+        <p className="text-muted-foreground text-sm font-mono mb-8">
+          {language === "tr" ? "Bu sayfaya sadece kayıtlı sistem hakemleri erişebilir." : "Only registered system arbiters can access this page."}
+        </p>
         <Link href="/dashboard">
           <Button className="h-10 px-8 bg-[#4FC3F7] text-[#050810] font-bold text-sm hover:bg-[#4FC3F7]/90">
-            Dashboard'a Dön
+            {language === "tr" ? "Dashboard'a Dön" : "Return to Dashboard"}
           </Button>
         </Link>
       </div>
@@ -65,7 +71,9 @@ export default function ArbitratorPortalPage() {
     return (
       <div className="flex flex-col items-center justify-center py-40 gap-4">
         <Loader2 className="animate-spin text-[#4FC3F7]" size={28} />
-        <p className="font-mono text-xs text-muted-foreground tracking-widest">YARGI VERİLERİ YÜKLENİYOR</p>
+        <p className="font-mono text-xs text-muted-foreground tracking-widest">
+          {language === "tr" ? "YARGI VERİLERİ YÜKLENİYOR" : "LOADING JUDICIAL DATA"}
+        </p>
       </div>
     );
   }
@@ -76,10 +84,10 @@ export default function ArbitratorPortalPage() {
       <div className="pb-10 border-b border-border flex items-end justify-between">
         <div>
           <p className="font-mono text-[10px] text-[#4FC3F7]/60 tracking-widest uppercase mb-3">
-            <Scale size={10} className="inline mr-1" /> Sistem Hakemi Yetkisi Aktif
+            <Scale size={10} className="inline mr-1" /> {language === "tr" ? "Sistem Hakemi Yetkisi Aktif" : "System Arbiter Authority Active"}
           </p>
           <h1 className="text-5xl font-black tracking-tight leading-none">
-            Yargı Yönetimi
+            {language === "tr" ? "Yargı Yönetimi" : "Judicial Management"}
           </h1>
         </div>
       </div>
@@ -94,7 +102,7 @@ export default function ArbitratorPortalPage() {
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          Bekleyen Dosyalar
+          {language === "tr" ? "Bekleyen Dosyalar" : "Pending Cases"}
           <span className={`font-mono text-[10px] px-2 py-0.5 ${
             activeTab === "active" ? "bg-[#4FC3F7]/10 text-[#4FC3F7]" : "bg-muted text-muted-foreground"
           }`}>
@@ -109,7 +117,7 @@ export default function ArbitratorPortalPage() {
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          Geçmiş Kararlarım
+          {language === "tr" ? "Geçmiş Kararlarım" : "My Decision History"}
           <span className={`font-mono text-[10px] px-2 py-0.5 ${
             activeTab === "history" ? "bg-[#4FC3F7]/10 text-[#4FC3F7]" : "bg-muted text-muted-foreground"
           }`}>
@@ -122,21 +130,27 @@ export default function ArbitratorPortalPage() {
         {/* ── Stats ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-border mb-px">
           <div className="bg-card p-8 group hover:bg-white/[0.02] transition-colors">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-4">Karar Bekleyen</p>
+            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-4">
+              {language === "tr" ? "Karar Bekleyen" : "Awaiting Decision"}
+            </p>
             <p className="text-4xl font-black font-mono text-[#F87171]">
-              {stats.totalActive} <span className="text-sm font-bold text-muted-foreground">Dosya</span>
+              {stats.totalActive} <span className="text-sm font-bold text-muted-foreground">{language === "tr" ? "Dosya" : "Cases"}</span>
             </p>
           </div>
           <div className="bg-card p-8 group hover:bg-white/[0.02] transition-colors">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-4">Çözümlenen</p>
+            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-4">
+              {language === "tr" ? "Çözümlenen" : "Resolved"}
+            </p>
             <p className="text-4xl font-black font-mono text-emerald-400">
-              {stats.totalResolved} <span className="text-sm font-bold text-muted-foreground">Karar</span>
+              {stats.totalResolved} <span className="text-sm font-bold text-muted-foreground">{language === "tr" ? "Karar" : "Decisions"}</span>
             </p>
           </div>
           <div className="bg-card p-8 group hover:bg-white/[0.02] transition-colors">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-4">Devam Ettirilen</p>
+            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-4">
+              {language === "tr" ? "Devam Ettirilen" : "Resumed"}
+            </p>
             <p className="text-4xl font-black font-mono text-[#4FC3F7]">
-              {stats.totalResumed} <span className="text-sm font-bold text-muted-foreground">İş</span>
+              {stats.totalResumed} <span className="text-sm font-bold text-muted-foreground">{language === "tr" ? "İş" : "Jobs"}</span>
             </p>
           </div>
         </div>
@@ -145,7 +159,9 @@ export default function ArbitratorPortalPage() {
         <div className="border border-border bg-card">
           <div className="flex items-center justify-between px-8 py-5 border-b border-border">
             <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest">
-              {activeTab === "active" ? "Bekleyen Dosyalar" : "Geçmiş Kararlarım"}
+              {activeTab === "active"
+                ? (language === "tr" ? "Bekleyen Dosyalar" : "Pending Cases")
+                : (language === "tr" ? "Geçmiş Kararlarım" : "My Decision History")}
             </p>
           </div>
           <div className="divide-y divide-border">
@@ -153,7 +169,9 @@ export default function ArbitratorPortalPage() {
               <div className="flex flex-col items-center justify-center py-20 text-center">
                 <span className="text-8xl font-black text-border mb-6">·</span>
                 <p className="text-muted-foreground text-sm font-mono">
-                  {activeTab === "active" ? "Şu an için karar bekleyen bir dosya bulunmuyor." : "Henüz bir karar geçmişiniz yok."}
+                  {activeTab === "active"
+                    ? (language === "tr" ? "Şu an için karar bekleyen bir dosya bulunmuyor." : "There are currently no cases awaiting decision.")
+                    : (language === "tr" ? "Henüz bir karar geçmişiniz yok." : "You do not have a decision history yet.")}
                 </p>
               </div>
             ) : (
@@ -170,7 +188,7 @@ export default function ArbitratorPortalPage() {
                           <span className={`font-mono text-[10px] px-2 py-0.5 ${
                             activeTab === "active" ? "bg-[#F87171]/10 text-[#F87171]" : "bg-emerald-400/10 text-emerald-400"
                           }`}>
-                            {activeTab === "active" ? "KARAR BEKLİYOR" : "KARARA BAĞLANDI"}
+                            {activeTab === "active" ? (language === "tr" ? "KARAR BEKLİYOR" : "AWAITING DECISION") : (language === "tr" ? "KARARA BAĞLANDI" : "RESOLVED")}
                           </span>
                         </div>
                         <div className="flex items-center gap-3">
